@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Lead Sheet — align chords above lyrics, transpose in one tap, auto-scroll hands-free, and print clean PDF charts offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Lead Sheet">
+  <meta property="og:description" content="Chord-over-lyric alignment, one-click transpose, auto-scroll, and clean PDF printing — 100% offline.">
+  <title>Lead Sheet</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./music.js"></script>
+  <script defer src="./samples.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body data-view="split">
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="3" width="16" height="18" rx="2.5"></rect>
+            <line x1="8" y1="8.5" x2="12.5" y2="8.5"></line>
+            <circle cx="15.7" cy="8.5" r="1.2" fill="currentColor" stroke="none"></circle>
+            <line x1="8" y1="13" x2="16" y2="13"></line>
+            <line x1="8" y1="16.5" x2="13.5" y2="16.5"></line>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <strong id="appTitle">Lead Sheet</strong>
+          <small class="brand-meta" dir="ltr"><span id="version">v001</span> · <span id="betaBadge">Beta</span> · <span id="authorTag">by TaiOne</span></small>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" class="icon-btn" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <nav id="toolbar" class="toolbar" aria-label="Controls">
+      <div class="tool-group song-group">
+        <select id="songSelect" class="song-select" aria-label="Select song"></select>
+        <button id="libraryBtn" type="button" class="btn-soft" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 6h16M4 12h16M4 18h10"></path>
+          </svg>
+          <span data-ui="library">Songs</span>
+        </button>
+      </div>
+
+      <div class="tool-group transpose-group" dir="ltr">
+        <button id="transposeDown" type="button" class="step-btn" aria-label="Transpose down">−</button>
+        <button id="transposeReset" type="button" class="key-pill" aria-label="Reset transpose">
+          <span id="keyDisplay">C</span>
+          <span id="shiftDisplay" class="shift-num">0</span>
+        </button>
+        <button id="transposeUp" type="button" class="step-btn" aria-label="Transpose up">+</button>
+      </div>
+
+      <div class="tool-group view-group" role="group" aria-label="View mode">
+        <button id="modeEdit" type="button" class="seg-btn" aria-pressed="false" data-ui="viewEdit">Edit</button>
+        <button id="modeSplit" type="button" class="seg-btn split-only" aria-pressed="true" data-ui="viewSplit">Split</button>
+        <button id="modeSheet" type="button" class="seg-btn" aria-pressed="false" data-ui="viewSheet">Sheet</button>
+      </div>
+
+      <div class="tool-group action-group">
+        <button id="scrollToggle" type="button" class="btn-soft" aria-pressed="false">
+          <svg id="scrollIcon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="6 4 20 12 6 20 6 4"></polygon>
+          </svg>
+          <span id="scrollLabel" data-ui="scrollStart">Scroll</span>
+        </button>
+        <button id="optionsBtn" type="button" class="btn-soft" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="4" y1="7" x2="20" y2="7"></line>
+            <line x1="4" y1="17" x2="20" y2="17"></line>
+            <circle cx="9" cy="7" r="2.2" fill="var(--bg)"></circle>
+            <circle cx="15" cy="17" r="2.2" fill="var(--bg)"></circle>
+          </svg>
+          <span data-ui="options">Options</span>
+        </button>
+        <button id="printBtn" type="button" class="btn-primary">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 9V4h10v5"></path>
+            <rect x="4" y="9" width="16" height="8" rx="1.8"></rect>
+            <path d="M7 14h10v6H7z"></path>
+          </svg>
+          <span data-ui="print">Print</span>
+        </button>
+      </div>
+    </nav>
+
+    <main id="workspace" class="workspace">
+      <section id="editorPane" class="editor-pane" aria-label="ChordPro Editor">
+        <div class="editor-head">
+          <span class="pane-label" data-ui="editorTitle">ChordPro Editor</span>
+          <div class="editor-tools">
+            <button id="alignBtn" type="button" class="btn-mini" data-ui="alignTwoLine">Align 2-line</button>
+            <button id="undoBtn" type="button" class="btn-mini" disabled data-ui="undo">Undo</button>
+            <button id="clearBtn" type="button" class="btn-mini btn-ghost-danger" data-ui="clearEditor">Clear</button>
+          </div>
+        </div>
+        <div id="chordPalette" class="chord-palette" aria-label="Quick chord insert" dir="ltr"></div>
+        <textarea id="editor" class="editor-input" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" aria-label="ChordPro Editor"></textarea>
+      </section>
+
+      <section id="sheetPane" class="sheet-pane" aria-label="Lead sheet preview">
+        <article id="sheetPaper" class="sheet-paper">
+          <header id="sheetHeader" class="sheet-header">
+            <div class="sheet-title-wrap">
+              <h1 id="sheetTitle" class="sheet-title">Harbor Light</h1>
+              <p id="sheetArtist" class="sheet-artist"></p>
+            </div>
+            <div id="sheetMeta" class="sheet-meta" dir="ltr"></div>
+          </header>
+          <div id="sheetBody" class="sheet-body"></div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <div id="scrollDock" class="scroll-dock" hidden role="region" aria-label="Auto-scroll controls" dir="ltr">
+    <button id="scrollSlow" type="button" class="dock-btn" aria-label="Slower scroll">−</button>
+    <span id="scrollSpeedText" class="dock-speed">1.0×</span>
+    <button id="scrollFast" type="button" class="dock-btn" aria-label="Faster scroll">+</button>
+    <button id="scrollDockStop" type="button" class="dock-stop" data-ui="scrollStop">Stop</button>
+  </div>
+
+  <dialog id="optionsDialog" aria-labelledby="optionsHeading">
+    <form method="dialog" class="dialog-head">
+      <h2 id="optionsHeading" data-ui="optionsTitle">Sheet Options</h2>
+      <button id="optionsClose" type="submit" class="icon-btn" aria-label="Close">×</button>
+    </form>
+    <div class="opt-grid">
+      <div class="opt-row">
+        <label for="capoSelect" data-ui="capoLabel">Capo</label>
+        <select id="capoSelect"></select>
+      </div>
+      <div class="opt-row">
+        <span data-ui="accidentalLabel">Accidentals</span>
+        <div class="opt-seg" role="group">
+          <button id="accAutoBtn" type="button" class="seg-btn" aria-pressed="true" data-ui="accAuto">Auto</button>
+          <button id="accSharpBtn" type="button" class="seg-btn" aria-pressed="false" data-ui="accSharp">♯</button>
+          <button id="accFlatBtn" type="button" class="seg-btn" aria-pressed="false" data-ui="accFlat">♭</button>
+        </div>
+      </div>
+      <div class="opt-row">
+        <span data-ui="fontSizeLabel">Text size</span>
+        <div class="opt-stepper" dir="ltr">
+          <button id="fontDownBtn" type="button" class="step-btn" aria-label="Smaller text">A−</button>
+          <span id="fontSizeVal" class="opt-val">16px</span>
+          <button id="fontUpBtn" type="button" class="step-btn" aria-label="Larger text">A+</button>
+        </div>
+      </div>
+      <div class="opt-row">
+        <span data-ui="columnsLabel">Columns</span>
+        <div class="opt-seg" role="group">
+          <button id="col1Btn" type="button" class="seg-btn" aria-pressed="true" data-ui="col1">1 col</button>
+          <button id="col2Btn" type="button" class="seg-btn" aria-pressed="false" data-ui="col2">2 cols</button>
+        </div>
+      </div>
+      <label class="opt-check">
+        <input id="chordsOnlyCheck" type="checkbox">
+        <span data-ui="chordsOnlyLabel">Chords only (hide lyrics)</span>
+      </label>
+      <label class="opt-check">
+        <input id="nashvilleCheck" type="checkbox">
+        <span data-ui="nashvilleLabel">Nashville numbers (1–7)</span>
+      </label>
+    </div>
+    <p class="dialog-note" data-ui="printHint">Use Print → Save as PDF for crisp A4/Letter lead sheets.</p>
+  </dialog>
+
+  <dialog id="libraryDialog" aria-labelledby="libraryHeading">
+    <form method="dialog" class="dialog-head">
+      <h2 id="libraryHeading" data-ui="libraryTitle">Songs &amp; Backup</h2>
+      <button id="libraryClose" type="submit" class="icon-btn" aria-label="Close">×</button>
+    </form>
+    <div class="lib-top-actions">
+      <button id="newSongBtn" type="button" class="btn-primary" data-ui="newSong">New song</button>
+      <button id="duplicateSongBtn" type="button" class="btn-soft" data-ui="duplicateSong">Duplicate</button>
+    </div>
+    <ul id="songList" class="song-list"></ul>
+    <section class="backup-section">
+      <h3 data-ui="backupHeading">Backup &amp; Export</h3>
+      <div class="backup-grid">
+        <button id="copyTextBtn" type="button" class="btn-soft" data-ui="copyText">Copy plain text</button>
+        <button id="exportChoBtn" type="button" class="btn-soft" data-ui="exportCho">Export .cho</button>
+        <button id="importChoBtn" type="button" class="btn-soft" data-ui="importCho">Import .cho</button>
+        <button id="exportJsonBtn" type="button" class="btn-soft" data-ui="exportJson">Backup JSON</button>
+        <button id="importJsonBtn" type="button" class="btn-soft" data-ui="importJson">Restore JSON</button>
+      </div>
+      <input id="importChoInput" type="file" accept=".cho,.chordpro,.crd,.txt,text/plain" hidden>
+      <input id="importJsonInput" type="file" accept=".json,application/json" hidden>
+      <p class="dialog-note" data-ui="backupNote">All songs and settings stay strictly in this browser. Back up regularly as JSON.</p>
+    </section>
+  </dialog>
+
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" type="submit" class="icon-btn" aria-label="Close">×</button>
+    </form>
+    <p class="guide-lead" data-ui="guideSubtitle"></p>
+    <div class="share-row">
+      <button id="shareBtn" type="button" class="btn-soft" data-ui="shareBtn">Share link</button>
+      <span class="share-note" data-ui="shareNote"></span>
+    </div>
+    <section class="guide-block">
+      <h3 data-ui="syntaxTitle">ChordPro quick guide</h3>
+      <p data-ui="syntaxBody"></p>
+      <pre class="syntax-sample" dir="ltr">{title: Harbor Light}
+{key: C}
+[Verse 1]
+[C]Morning breaks a[G/B]cross the [Am7]bay</pre>
+      <h3 data-ui="shortcutsTitle">Shortcuts</h3>
+      <p data-ui="shortcutsBody"></p>
+    </section>
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="lead-sheet.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=lead-sheet&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+</body>
+</html>
