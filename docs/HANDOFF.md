@@ -69,3 +69,11 @@ node tools/preview.mjs
 - 補齊其餘 16 語系完整 `uiMessages` 產品翻譯。
 - 通過 5 角色黑盒假人驗貨（Persona QA）。
 - 依實際樂手試用回饋打磨列印分頁、自動捲動速度與雙行譜辨識邊界案例。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T17:23:51.950Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/lead-sheet（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/lead-sheet/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs lead-sheet --sync --queue` 投遞至 `webApps` 待合批收錄。
