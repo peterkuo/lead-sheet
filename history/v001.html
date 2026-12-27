@@ -1,0 +1,3905 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Lead Sheet — align chords above lyrics, transpose in one tap, auto-scroll hands-free, and print clean PDF charts offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Lead Sheet">
+  <meta property="og:description" content="Chord-over-lyric alignment, one-click transpose, auto-scroll, and clean PDF printing — 100% offline.">
+  <title>Lead Sheet</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --ink: #253028;
+  --ink-soft: #5a665d;
+  --accent: #345747;
+  --accent-hover: #284538;
+  --accent-soft: #e6eee9;
+  --chord: #2c5241;
+  --amber: #9b642c;
+  --danger: #9a3e38;
+  --line: #dfddd3;
+  --line-strong: #c8c5b8;
+  --radius: 12px;
+  --tap-min: 44px;
+  --sheet-font: 16px;
+  --top-gap: 20px;
+  font: 100%/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(16px, 2.5svh, 30px); }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(12px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.shell {
+  width: min(100%, 78rem);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Header */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.brand-mark {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--surface);
+  display: grid;
+  place-items: center;
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.brand-text strong {
+  font-size: 1.05rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.brand-meta {
+  font-size: 0.74rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+/* Controls */
+button, select, #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  font: inherit;
+  font-size: 0.92rem;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--line);
+  color: var(--ink);
+  padding: 8px 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  line-height: 1.1;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+button:hover, select:hover { background: #d6d4c9; }
+button:active { filter: brightness(0.92); }
+button:disabled { opacity: 0.45; cursor: default; filter: none; }
+:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; }
+
+#language {
+  min-width: 5.5rem;
+  max-width: 9rem;
+  background: var(--surface);
+  border-color: var(--line-strong);
+  padding-inline: 10px 6px;
+  text-overflow: ellipsis;
+}
+
+.icon-btn {
+  width: var(--tap-min);
+  padding: 0;
+  background: var(--surface);
+  border-color: var(--line-strong);
+  font-weight: 600;
+  font-size: 1.05rem;
+}
+
+.btn-soft {
+  background: var(--surface);
+  border-color: var(--line-strong);
+  color: var(--ink);
+  white-space: nowrap;
+}
+.btn-soft:hover { background: #f0eee5; }
+.btn-soft[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--surface);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.btn-primary:hover { background: var(--accent-hover); }
+
+.btn-mini {
+  min-height: 36px;
+  min-width: 36px;
+  padding: 5px 10px;
+  font-size: 0.82rem;
+  border-radius: 8px;
+  background: var(--surface);
+  border-color: var(--line-strong);
+  white-space: nowrap;
+}
+.btn-ghost-danger { color: var(--danger); }
+
+/* Toolbar */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.tool-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.song-group { flex: 1 1 14rem; min-width: 0; }
+.song-select {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  background: var(--bg);
+  border-color: var(--line);
+  text-overflow: ellipsis;
+  font-weight: 550;
+}
+
+.transpose-group {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.step-btn {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 8px;
+  background: transparent;
+  border: 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+  border-radius: 8px;
+}
+.step-btn:hover { background: var(--line); }
+
+.key-pill {
+  min-width: 68px;
+  min-height: 40px;
+  padding: 0 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--chord);
+  gap: 5px;
+}
+
+.shift-num {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.view-group, .opt-seg {
+  display: inline-flex;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.seg-btn {
+  min-width: 48px;
+  min-height: 40px;
+  padding: 4px 12px;
+  font-size: 0.88rem;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+.seg-btn:hover { background: rgba(52, 87, 71, 0.08); }
+.seg-btn[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--accent);
+  font-weight: 650;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.action-group {
+  margin-inline-start: auto;
+  flex-wrap: wrap;
+}
+
+/* Workspace Split / Edit / Sheet */
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+  gap: 14px;
+  align-items: start;
+  min-width: 0;
+}
+
+body[data-view="edit"] .workspace { grid-template-columns: minmax(0, 1fr); }
+body[data-view="edit"] .sheet-pane { display: none; }
+
+body[data-view="sheet"] .workspace { grid-template-columns: minmax(0, 1fr); }
+body[data-view="sheet"] .editor-pane { display: none; }
+body[data-view="sheet"] .sheet-paper { max-width: 58rem; margin: 0 auto; }
+
+/* Editor Pane */
+.editor-pane {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.editor-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+
+.pane-label {
+  font-size: 0.82rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  color: var(--ink-soft);
+}
+
+.editor-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.chord-palette {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 8px 12px;
+  background: #faf9f4;
+  border-bottom: 1px solid var(--line);
+}
+
+.palette-chip {
+  min-width: 38px;
+  min-height: 36px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  font-size: 0.84rem;
+  font-weight: 650;
+  color: var(--chord);
+  font-variant-numeric: tabular-nums;
+}
+.palette-chip:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.editor-input {
+  width: 100%;
+  min-height: clamp(320px, 64dvh, 720px);
+  padding: 14px 16px;
+  border: 0;
+  resize: vertical;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Consolas", "Noto Sans Mono CJK TC", monospace;
+  font-size: 0.92rem;
+  line-height: 1.65;
+  tab-size: 2;
+}
+.editor-input:focus { outline: none; background: #fffef9; }
+
+/* Printable Lead Sheet Paper */
+.sheet-pane {
+  min-width: 0;
+}
+
+.sheet-paper {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: clamp(20px, 3.5vw, 38px) clamp(16px, 3.5vw, 40px);
+  min-height: clamp(380px, 68dvh, 760px);
+  box-shadow: 0 1px 3px rgba(37, 48, 40, 0.05);
+}
+
+.sheet-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px 18px;
+  padding-bottom: 14px;
+  margin-bottom: 20px;
+  border-bottom: 1.5px solid var(--ink);
+}
+
+.sheet-title-wrap { min-width: 0; flex: 1 1 14rem; }
+
+.sheet-title {
+  margin: 0;
+  font-size: clamp(1.35rem, 2.8vw, 1.9rem);
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.18;
+  overflow-wrap: anywhere;
+}
+
+.sheet-artist {
+  margin: 4px 0 0;
+  font-size: 0.94rem;
+  color: var(--ink-soft);
+}
+.sheet-artist:empty { display: none; }
+
+.sheet-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.meta-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.meta-pill.accent {
+  background: var(--accent-soft);
+  border-color: rgba(52, 87, 71, 0.3);
+  color: var(--chord);
+}
+
+/* Sheet Body & Columns */
+.sheet-body {
+  font-size: var(--sheet-font);
+  line-height: 1.45;
+}
+
+.sheet-body.cols-2 {
+  column-count: 2;
+  column-gap: 2.2rem;
+  column-rule: 1px solid var(--line);
+}
+
+.song-section {
+  margin-bottom: 1.45em;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.section-label {
+  display: inline-block;
+  margin: 0 0 0.45em;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  font-size: 0.72em;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.song-section.chorus .section-label {
+  background: var(--accent-soft);
+  border-color: rgba(52, 87, 71, 0.25);
+  color: var(--chord);
+}
+
+.song-section.chorus {
+  padding-inline-start: 12px;
+  border-inline-start: 2.5px solid var(--accent);
+}
+
+.song-comment {
+  margin: 0.2em 0 0.45em;
+  font-size: 0.84em;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.lyric-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  margin-bottom: 0.58em;
+  min-height: 1.35em;
+  row-gap: 0.35em;
+}
+
+.lyric-line.no-chord {
+  display: block;
+  margin-bottom: 0.35em;
+}
+
+.seg {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  vertical-align: bottom;
+  max-width: 100%;
+}
+
+.seg-chord {
+  font-size: 0.86em;
+  font-weight: 750;
+  line-height: 1.25;
+  color: var(--chord);
+  padding-inline-end: 0.38em;
+  min-height: 1.25em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.seg-chord.empty {
+  visibility: hidden;
+  user-select: none;
+}
+
+.seg-lyric {
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.35;
+}
+
+/* Chords-only mode */
+.sheet-body.chords-only .chord-only-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45em 0.9em;
+  margin-bottom: 0.45em;
+  font-weight: 750;
+  color: var(--chord);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Pure bar / chord chart row */
+.chordbar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.28em 0.42em;
+  margin-bottom: 0.5em;
+  font-size: 0.96em;
+  font-variant-numeric: tabular-nums;
+}
+
+.bar-sep {
+  color: var(--line-strong);
+  font-weight: 400;
+  user-select: none;
+  padding-inline: 2px;
+}
+
+.bar-chord {
+  font-weight: 750;
+  color: var(--chord);
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #f3f6f4;
+}
+
+.empty-sheet {
+  padding: 48px 20px;
+  text-align: center;
+  color: var(--ink-soft);
+}
+.empty-sheet strong {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--ink);
+}
+
+.blank-gap { height: 0.55em; }
+
+/* Auto-scroll floating dock */
+.scroll-dock[hidden] { display: none; }
+.scroll-dock {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 16px) 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 999px;
+  background: rgba(37, 48, 40, 0.94);
+  color: var(--surface);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+}
+
+.dock-btn, .dock-stop {
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--surface);
+  border: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.dock-btn:hover, .dock-stop:hover { background: rgba(255, 255, 255, 0.24); }
+.dock-stop { background: var(--amber); padding-inline: 14px; }
+.dock-speed {
+  min-width: 3.1rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+/* Dialogs */
+dialog {
+  color: var(--ink);
+  width: min(94vw, 31rem);
+  max-height: 88dvh;
+  overflow: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.18);
+}
+dialog::backdrop { background: rgba(28, 34, 30, 0.38); }
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.dialog-head h2 { margin: 0; font-size: 1.18rem; }
+
+h3 { margin: 1.1rem 0 0.35rem; font-size: 0.96rem; }
+p { margin: 0.25rem 0 0.65rem; }
+
+.opt-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.opt-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.opt-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.opt-val {
+  min-width: 3.4rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.opt-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 10px;
+  background: var(--bg);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.opt-check input {
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  min-height: 20px;
+  accent-color: var(--accent);
+}
+
+.dialog-note {
+  margin-top: 14px;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
+/* Library Dialog */
+.lib-top-actions {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.lib-top-actions button { flex: 1; }
+
+.song-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.song-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid transparent;
+}
+.song-item.active {
+  background: var(--accent-soft);
+  border-color: rgba(52, 87, 71, 0.35);
+}
+
+.song-item-open {
+  flex: 1 1 auto;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  padding: 4px;
+  justify-content: flex-start;
+  text-align: start;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.song-item-open:hover { background: transparent; }
+
+.song-item-title {
+  font-weight: 650;
+  font-size: 0.94rem;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.song-item-meta {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.song-item-del {
+  flex: 0 0 auto;
+  min-height: 38px;
+  padding: 4px 10px;
+  font-size: 0.8rem;
+  color: var(--danger);
+  background: var(--surface);
+  border-color: var(--line-strong);
+}
+.song-item-del.armed {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+}
+
+.backup-section {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.backup-section h3 { margin-top: 0; }
+
+.backup-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+  gap: 8px;
+}
+
+/* Help Dialog */
+.guide-lead {
+  color: var(--ink-soft);
+  font-size: 0.92rem;
+}
+
+.share-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 10px 14px;
+  padding: 10px;
+  background: var(--bg);
+  border-radius: 10px;
+}
+.share-note {
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.syntax-sample {
+  margin: 6px 0 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  font-family: ui-monospace, "SF Mono", Consolas, monospace;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  overflow-x: auto;
+  white-space: pre-wrap;
+}
+
+#offline {
+  display: flex;
+  flex-wrap: wrap;
+  width: 100%;
+  margin-top: 1rem;
+  text-decoration: none;
+  background: var(--accent-soft);
+  border: 1px solid rgba(52, 87, 71, 0.25);
+  color: var(--accent);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+#offline small { font-weight: 500; opacity: 0.82; }
+
+#update[hidden] { display: none; }
+#update {
+  width: 100%;
+  background: var(--line);
+  border-radius: 10px;
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
+#update:disabled { opacity: 0.6; }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.92rem; }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line); overflow-wrap: anywhere; }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer; }
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.9rem; line-height: 1.5; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.84rem; color: var(--ink-soft); }
+#pastVersions a, #allVersions {
+  display: flex; align-items: center; justify-content: center;
+  font: inherit; color: inherit; background: var(--line); text-decoration: none;
+  padding: 8px 12px; border-radius: 10px; min-width: 48px; min-height: 44px; text-align: center;
+}
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#allVersions { width: 100%; margin-top: 4px; }
+#versions [hidden] { display: none; }
+
+footer {
+  border-top: 1px solid var(--line-strong);
+  margin-top: 1.2rem;
+  padding-top: 0.9rem;
+  font-size: 0.9rem;
+}
+.footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; }
+.footer-links a { min-height: 44px; display: inline-flex; align-items: center; }
+footer a, summary { color: var(--accent); cursor: pointer; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Toast top-layer (R098) */
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.9rem;
+  font-weight: 500;
+  max-width: min(92vw, 24rem);
+  text-align: center;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.16s ease;
+}
+#toast:popover-open, #toast.show { opacity: 1; }
+
+/* Responsive (Mobile & Tablet) */
+@media (max-width: 899px) {
+  .workspace { grid-template-columns: minmax(0, 1fr); }
+  .split-only { display: none; }
+  body[data-view="split"] .editor-pane { display: none; }
+  .action-group { margin-inline-start: 0; width: 100%; }
+  .action-group > button { flex: 1 1 0; }
+  .sheet-body.cols-2 { column-count: 1; column-rule: 0; }
+}
+
+@media (max-width: 480px) {
+  body { padding-inline: max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-left)); }
+  .toolbar { gap: 6px; padding: 6px; }
+  .song-group { flex: 1 1 100%; }
+  .transpose-group { flex: 1 1 auto; justify-content: space-between; }
+  .view-group { flex: 0 0 auto; }
+  .seg-btn { padding-inline: 10px; min-width: 44px; }
+  .key-pill { min-width: 60px; flex: 1 1 auto; }
+  #language { min-width: 4.8rem; max-width: 6.8rem; font-size: 0.85rem; }
+  .sheet-paper { padding: 16px 14px; }
+}
+
+/* Print / PDF Styling */
+@media print {
+  @page { margin: 14mm 14mm 16mm; }
+  body {
+    padding: 0;
+    background: #ffffff !important;
+    color: #000000 !important;
+    min-height: 0;
+  }
+  .shell { width: 100%; max-width: none; gap: 0; }
+  .topbar, .toolbar, .editor-pane, .scroll-dock, dialog, #toast { display: none !important; }
+  .workspace { display: block !important; }
+  .sheet-pane { display: block !important; }
+  .sheet-paper {
+    border: 0 !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    min-height: 0 !important;
+    max-width: none !important;
+    background: #ffffff !important;
+  }
+  .sheet-header {
+    border-bottom-color: #000000 !important;
+    margin-bottom: 14pt;
+    padding-bottom: 8pt;
+  }
+  .sheet-title { color: #000000 !important; font-size: 20pt; }
+  .sheet-artist { color: #333333 !important; }
+  .meta-pill {
+    background: #ffffff !important;
+    border-color: #777777 !important;
+    color: #000000 !important;
+  }
+  .seg-chord, .bar-chord {
+    color: #000000 !important;
+    background: transparent !important;
+    padding-inline: 0;
+  }
+  .section-label {
+    background: #f0f0f0 !important;
+    border-color: #bbbbbb !important;
+    color: #111111 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .song-section.chorus {
+    border-inline-start-color: #000000 !important;
+  }
+  .song-section { break-inside: avoid; page-break-inside: avoid; }
+  .sheet-body.cols-2 { column-count: 2; column-gap: 12mm; column-rule: 0.5pt solid #cccccc; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body data-view="split">
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="3" width="16" height="18" rx="2.5"></rect>
+            <line x1="8" y1="8.5" x2="12.5" y2="8.5"></line>
+            <circle cx="15.7" cy="8.5" r="1.2" fill="currentColor" stroke="none"></circle>
+            <line x1="8" y1="13" x2="16" y2="13"></line>
+            <line x1="8" y1="16.5" x2="13.5" y2="16.5"></line>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <strong id="appTitle">Lead Sheet</strong>
+          <small class="brand-meta" dir="ltr"><span id="version">v001</span> · <span id="betaBadge">Beta</span> · <span id="authorTag">by TaiOne</span></small>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" class="icon-btn" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <nav id="toolbar" class="toolbar" aria-label="Controls">
+      <div class="tool-group song-group">
+        <select id="songSelect" class="song-select" aria-label="Select song"></select>
+        <button id="libraryBtn" type="button" class="btn-soft" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 6h16M4 12h16M4 18h10"></path>
+          </svg>
+          <span data-ui="library">Songs</span>
+        </button>
+      </div>
+
+      <div class="tool-group transpose-group" dir="ltr">
+        <button id="transposeDown" type="button" class="step-btn" aria-label="Transpose down">−</button>
+        <button id="transposeReset" type="button" class="key-pill" aria-label="Reset transpose">
+          <span id="keyDisplay">C</span>
+          <span id="shiftDisplay" class="shift-num">0</span>
+        </button>
+        <button id="transposeUp" type="button" class="step-btn" aria-label="Transpose up">+</button>
+      </div>
+
+      <div class="tool-group view-group" role="group" aria-label="View mode">
+        <button id="modeEdit" type="button" class="seg-btn" aria-pressed="false" data-ui="viewEdit">Edit</button>
+        <button id="modeSplit" type="button" class="seg-btn split-only" aria-pressed="true" data-ui="viewSplit">Split</button>
+        <button id="modeSheet" type="button" class="seg-btn" aria-pressed="false" data-ui="viewSheet">Sheet</button>
+      </div>
+
+      <div class="tool-group action-group">
+        <button id="scrollToggle" type="button" class="btn-soft" aria-pressed="false">
+          <svg id="scrollIcon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="6 4 20 12 6 20 6 4"></polygon>
+          </svg>
+          <span id="scrollLabel" data-ui="scrollStart">Scroll</span>
+        </button>
+        <button id="optionsBtn" type="button" class="btn-soft" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="4" y1="7" x2="20" y2="7"></line>
+            <line x1="4" y1="17" x2="20" y2="17"></line>
+            <circle cx="9" cy="7" r="2.2" fill="var(--bg)"></circle>
+            <circle cx="15" cy="17" r="2.2" fill="var(--bg)"></circle>
+          </svg>
+          <span data-ui="options">Options</span>
+        </button>
+        <button id="printBtn" type="button" class="btn-primary">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 9V4h10v5"></path>
+            <rect x="4" y="9" width="16" height="8" rx="1.8"></rect>
+            <path d="M7 14h10v6H7z"></path>
+          </svg>
+          <span data-ui="print">Print</span>
+        </button>
+      </div>
+    </nav>
+
+    <main id="workspace" class="workspace">
+      <section id="editorPane" class="editor-pane" aria-label="ChordPro Editor">
+        <div class="editor-head">
+          <span class="pane-label" data-ui="editorTitle">ChordPro Editor</span>
+          <div class="editor-tools">
+            <button id="alignBtn" type="button" class="btn-mini" data-ui="alignTwoLine">Align 2-line</button>
+            <button id="undoBtn" type="button" class="btn-mini" disabled data-ui="undo">Undo</button>
+            <button id="clearBtn" type="button" class="btn-mini btn-ghost-danger" data-ui="clearEditor">Clear</button>
+          </div>
+        </div>
+        <div id="chordPalette" class="chord-palette" aria-label="Quick chord insert" dir="ltr"></div>
+        <textarea id="editor" class="editor-input" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" aria-label="ChordPro Editor"></textarea>
+      </section>
+
+      <section id="sheetPane" class="sheet-pane" aria-label="Lead sheet preview">
+        <article id="sheetPaper" class="sheet-paper">
+          <header id="sheetHeader" class="sheet-header">
+            <div class="sheet-title-wrap">
+              <h1 id="sheetTitle" class="sheet-title">Harbor Light</h1>
+              <p id="sheetArtist" class="sheet-artist"></p>
+            </div>
+            <div id="sheetMeta" class="sheet-meta" dir="ltr"></div>
+          </header>
+          <div id="sheetBody" class="sheet-body"></div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <div id="scrollDock" class="scroll-dock" hidden role="region" aria-label="Auto-scroll controls" dir="ltr">
+    <button id="scrollSlow" type="button" class="dock-btn" aria-label="Slower scroll">−</button>
+    <span id="scrollSpeedText" class="dock-speed">1.0×</span>
+    <button id="scrollFast" type="button" class="dock-btn" aria-label="Faster scroll">+</button>
+    <button id="scrollDockStop" type="button" class="dock-stop" data-ui="scrollStop">Stop</button>
+  </div>
+
+  <dialog id="optionsDialog" aria-labelledby="optionsHeading">
+    <form method="dialog" class="dialog-head">
+      <h2 id="optionsHeading" data-ui="optionsTitle">Sheet Options</h2>
+      <button id="optionsClose" type="submit" class="icon-btn" aria-label="Close">×</button>
+    </form>
+    <div class="opt-grid">
+      <div class="opt-row">
+        <label for="capoSelect" data-ui="capoLabel">Capo</label>
+        <select id="capoSelect"></select>
+      </div>
+      <div class="opt-row">
+        <span data-ui="accidentalLabel">Accidentals</span>
+        <div class="opt-seg" role="group">
+          <button id="accAutoBtn" type="button" class="seg-btn" aria-pressed="true" data-ui="accAuto">Auto</button>
+          <button id="accSharpBtn" type="button" class="seg-btn" aria-pressed="false" data-ui="accSharp">♯</button>
+          <button id="accFlatBtn" type="button" class="seg-btn" aria-pressed="false" data-ui="accFlat">♭</button>
+        </div>
+      </div>
+      <div class="opt-row">
+        <span data-ui="fontSizeLabel">Text size</span>
+        <div class="opt-stepper" dir="ltr">
+          <button id="fontDownBtn" type="button" class="step-btn" aria-label="Smaller text">A−</button>
+          <span id="fontSizeVal" class="opt-val">16px</span>
+          <button id="fontUpBtn" type="button" class="step-btn" aria-label="Larger text">A+</button>
+        </div>
+      </div>
+      <div class="opt-row">
+        <span data-ui="columnsLabel">Columns</span>
+        <div class="opt-seg" role="group">
+          <button id="col1Btn" type="button" class="seg-btn" aria-pressed="true" data-ui="col1">1 col</button>
+          <button id="col2Btn" type="button" class="seg-btn" aria-pressed="false" data-ui="col2">2 cols</button>
+        </div>
+      </div>
+      <label class="opt-check">
+        <input id="chordsOnlyCheck" type="checkbox">
+        <span data-ui="chordsOnlyLabel">Chords only (hide lyrics)</span>
+      </label>
+      <label class="opt-check">
+        <input id="nashvilleCheck" type="checkbox">
+        <span data-ui="nashvilleLabel">Nashville numbers (1–7)</span>
+      </label>
+    </div>
+    <p class="dialog-note" data-ui="printHint">Use Print → Save as PDF for crisp A4/Letter lead sheets.</p>
+  </dialog>
+
+  <dialog id="libraryDialog" aria-labelledby="libraryHeading">
+    <form method="dialog" class="dialog-head">
+      <h2 id="libraryHeading" data-ui="libraryTitle">Songs &amp; Backup</h2>
+      <button id="libraryClose" type="submit" class="icon-btn" aria-label="Close">×</button>
+    </form>
+    <div class="lib-top-actions">
+      <button id="newSongBtn" type="button" class="btn-primary" data-ui="newSong">New song</button>
+      <button id="duplicateSongBtn" type="button" class="btn-soft" data-ui="duplicateSong">Duplicate</button>
+    </div>
+    <ul id="songList" class="song-list"></ul>
+    <section class="backup-section">
+      <h3 data-ui="backupHeading">Backup &amp; Export</h3>
+      <div class="backup-grid">
+        <button id="copyTextBtn" type="button" class="btn-soft" data-ui="copyText">Copy plain text</button>
+        <button id="exportChoBtn" type="button" class="btn-soft" data-ui="exportCho">Export .cho</button>
+        <button id="importChoBtn" type="button" class="btn-soft" data-ui="importCho">Import .cho</button>
+        <button id="exportJsonBtn" type="button" class="btn-soft" data-ui="exportJson">Backup JSON</button>
+        <button id="importJsonBtn" type="button" class="btn-soft" data-ui="importJson">Restore JSON</button>
+      </div>
+      <input id="importChoInput" type="file" accept=".cho,.chordpro,.crd,.txt,text/plain" hidden>
+      <input id="importJsonInput" type="file" accept=".json,application/json" hidden>
+      <p class="dialog-note" data-ui="backupNote">All songs and settings stay strictly in this browser. Back up regularly as JSON.</p>
+    </section>
+  </dialog>
+
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" type="submit" class="icon-btn" aria-label="Close">×</button>
+    </form>
+    <p class="guide-lead" data-ui="guideSubtitle"></p>
+    <div class="share-row">
+      <button id="shareBtn" type="button" class="btn-soft" data-ui="shareBtn">Share link</button>
+      <span class="share-note" data-ui="shareNote"></span>
+    </div>
+    <section class="guide-block">
+      <h3 data-ui="syntaxTitle">ChordPro quick guide</h3>
+      <p data-ui="syntaxBody"></p>
+      <pre class="syntax-sample" dir="ltr">{title: Harbor Light}
+{key: C}
+[Verse 1]
+[C]Morning breaks a[G/B]cross the [Am7]bay</pre>
+      <h3 data-ui="shortcutsTitle">Shortcuts</h3>
+      <p data-ui="shortcutsBody"></p>
+    </section>
+    <p data-text="fixedVersion"></p>
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=lead-sheet&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+const messages = {
+  "en": {
+    "name": "English",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "clear": "Clear",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online."
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "使用說明",
+    "close": "關閉",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "feedback": "回報問題／建議／敲碗",
+    "clear": "清除",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。"
+  },
+  "zh-CN": {
+    "name": "简体中文",
+    "pastTitle": "历史版本",
+    "pastCurrent": "当前版本",
+    "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
+    "openPast": "打开",
+    "savePast": "下载",
+    "pastAll": "显示全部版本",
+    "pastLoading": "正在加载…",
+    "pastEmpty": "暂无可用的旧版。",
+    "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
+    "language": "语言",
+    "auto": "自动检测",
+    "help": "使用说明",
+    "close": "关闭",
+    "installApple": "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
+    "installAndroid": "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
+    "download": "下载离线版 HTML",
+    "browserUpdates": "浏览器每次打开时自动检查并更新。",
+    "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
+    "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
+    "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "feedback": "反馈问题／建议／许愿",
+    "clear": "清除",
+    "checkUpdate": "检查更新并安装",
+    "checking": "检查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下载，下次打开时生效。",
+    "updateFailed": "更新失败，请检查网络后重试。"
+  },
+  "ja": {
+    "name": "日本語",
+    "pastTitle": "バージョン履歴",
+    "pastCurrent": "現在のバージョン",
+    "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
+    "openPast": "開く",
+    "savePast": "ダウンロード",
+    "pastAll": "すべてのバージョンを表示",
+    "pastLoading": "読み込み中…",
+    "pastEmpty": "利用できる旧版はありません。",
+    "pastUnavailable": "接続を確認して履歴を開き直してください。",
+    "language": "言語",
+    "auto": "自動",
+    "help": "使い方",
+    "close": "閉じる",
+    "installApple": "Safari で「共有」→「ホーム画面に追加」→「追加」。",
+    "installAndroid": "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。",
+    "download": "オフライン版 HTML を保存",
+    "browserUpdates": "ブラウザでは開くたびに更新を確認します。",
+    "updates": "インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。",
+    "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
+    "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "feedback": "不具合報告・ご提案・リクエスト",
+    "clear": "クリア",
+    "checkUpdate": "更新を確認してインストール",
+    "checking": "確認中…",
+    "latest": "最新のバージョンです。",
+    "updated": "次回起動時に新しいバージョンが適用されます。",
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。"
+  },
+  "ko": {
+    "name": "한국어",
+    "pastTitle": "버전 기록",
+    "pastCurrent": "현재 버전",
+    "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다. HTML 파일도 받을 수 있습니다.",
+    "openPast": "열기",
+    "savePast": "다운로드",
+    "pastAll": "모든 버전 표시",
+    "pastLoading": "불러오는 중…",
+    "pastEmpty": "사용 가능한 이전 버전이 없습니다.",
+    "pastUnavailable": "인터넷 연결을 확인하고 버전 기록을 다시 여세요.",
+    "language": "언어",
+    "auto": "자동",
+    "help": "도움말",
+    "close": "닫기",
+    "installApple": "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
+    "installAndroid": "Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.",
+    "download": "오프라인 HTML 다운로드",
+    "browserUpdates": "브라우저에서는 열 때마다 업데이트를 확인합니다.",
+    "updates": "설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다. 다음 실행부터 적용됩니다.",
+    "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.",
+    "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "feedback": "문제 신고 / 제안 / 새 앱 요청",
+    "clear": "초기화",
+    "checkUpdate": "업데이트 확인 및 설치",
+    "checking": "확인 중…",
+    "latest": "최신 버전입니다.",
+    "updated": "새 버전은 다음에 열 때 적용됩니다.",
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요."
+  },
+  "es": {
+    "name": "Español",
+    "pastTitle": "Historial de versiones",
+    "pastCurrent": "Versión actual",
+    "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.",
+    "openPast": "Abrir",
+    "savePast": "Descargar",
+    "pastAll": "Ver todas las versiones",
+    "pastLoading": "Cargando…",
+    "pastEmpty": "No hay versiones anteriores disponibles.",
+    "pastUnavailable": "Comprueba la conexión y vuelve a abrir el historial.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ayuda",
+    "close": "Cerrar",
+    "installApple": "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
+    "installAndroid": "En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.",
+    "download": "Descargar HTML sin conexión",
+    "browserUpdates": "El navegador busca actualizaciones al abrir la página.",
+    "updates": "Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». El cambio se aplicará al volver a abrirla.",
+    "downloadHelp": "Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.",
+    "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "feedback": "Reportar problema / sugerencia / idea",
+    "clear": "Borrar",
+    "checkUpdate": "Buscar e instalar actualizaciones",
+    "checking": "Buscando…",
+    "latest": "Ya tienes la última versión.",
+    "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo."
+  },
+  "pt": {
+    "name": "Português",
+    "pastTitle": "Histórico de versões",
+    "pastCurrent": "Versão atual",
+    "pastHint": "Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.",
+    "openPast": "Abrir",
+    "savePast": "Baixar",
+    "pastAll": "Ver todas as versões",
+    "pastLoading": "Carregando…",
+    "pastEmpty": "Não há versões anteriores disponíveis.",
+    "pastUnavailable": "Confira a conexão e abra o histórico novamente.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ajuda",
+    "close": "Fechar",
+    "installApple": "No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.",
+    "installAndroid": "No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.",
+    "download": "Baixar HTML para uso offline",
+    "browserUpdates": "O navegador procura atualizações ao abrir a página.",
+    "updates": "Para atualizar o aplicativo instalado, toque em “Verificar e instalar atualizações”. A nova versão será usada na próxima abertura.",
+    "downloadHelp": "Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.",
+    "fixedVersion": "O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "feedback": "Relatar problema / sugestão / ideia",
+    "clear": "Limpar",
+    "checkUpdate": "Verificar e instalar atualizações",
+    "checking": "Verificando…",
+    "latest": "Você já tem a versão mais recente.",
+    "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente."
+  },
+  "fr": {
+    "name": "Français",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Voir toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure disponible.",
+    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide",
+    "close": "Fermer",
+    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
+    "installAndroid": "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
+    "download": "Télécharger le fichier HTML hors ligne",
+    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
+    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.",
+    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
+    "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "feedback": "Signaler un bug / suggestion / idée",
+    "clear": "Effacer",
+    "checkUpdate": "Rechercher et installer les mises à jour",
+    "checking": "Vérification…",
+    "latest": "La version est à jour.",
+    "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez."
+  },
+  "de": {
+    "name": "Deutsch",
+    "pastTitle": "Versionsverlauf",
+    "pastCurrent": "Aktuelle Version",
+    "pastHint": "Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.",
+    "openPast": "Öffnen",
+    "savePast": "Herunterladen",
+    "pastAll": "Alle Versionen anzeigen",
+    "pastLoading": "Wird geladen…",
+    "pastEmpty": "Keine älteren Versionen verfügbar.",
+    "pastUnavailable": "Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.",
+    "language": "Sprache",
+    "auto": "Automatisch",
+    "help": "Hilfe",
+    "close": "Schließen",
+    "installApple": "In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.",
+    "installAndroid": "Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.",
+    "download": "HTML für die Offline-Nutzung laden",
+    "browserUpdates": "Der Browser sucht bei jedem Öffnen nach Updates.",
+    "updates": "Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.",
+    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.",
+    "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "feedback": "Problem melden / Vorschlag / Wunsch",
+    "clear": "Löschen",
+    "checkUpdate": "Updates suchen und installieren",
+    "checking": "Suche läuft…",
+    "latest": "Die Version ist aktuell.",
+    "updated": "Das Update wird beim nächsten Öffnen wirksam.",
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut."
+  },
+  "it": {
+    "name": "Italiano",
+    "pastTitle": "Cronologia versioni",
+    "pastCurrent": "Versione attuale",
+    "pastHint": "Apri una versione fissa in una nuova scheda con impostazioni separate o scarica il file HTML. La versione attuale non cambia.",
+    "openPast": "Apri",
+    "savePast": "Scarica",
+    "pastAll": "Mostra tutte le versioni",
+    "pastLoading": "Caricamento…",
+    "pastEmpty": "Nessuna versione precedente disponibile.",
+    "pastUnavailable": "Controlla la connessione e riapri la cronologia.",
+    "language": "Lingua",
+    "auto": "Automatica",
+    "help": "Guida",
+    "close": "Chiudi",
+    "installApple": "In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.",
+    "installAndroid": "In Chrome, apri il menu ⋮, scegli Installa o Aggiungi a schermata Home e segui le istruzioni.",
+    "download": "Scarica HTML per l’uso offline",
+    "browserUpdates": "Il browser cerca aggiornamenti a ogni apertura.",
+    "updates": "Per aggiornare l’app installata, seleziona «Cerca e installa aggiornamenti». La nuova versione sarà attiva alla prossima apertura.",
+    "downloadHelp": "Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.",
+    "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "feedback": "Segnala problema / suggerimento / idea",
+    "clear": "Azzera",
+    "checkUpdate": "Cerca e installa aggiornamenti",
+    "checking": "Verifica in corso…",
+    "latest": "Hai già la versione più recente.",
+    "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova."
+  },
+  "ru": {
+    "name": "Русский",
+    "pastTitle": "История версий",
+    "pastCurrent": "Текущая версия",
+    "pastHint": "Откройте версию без автообновлений в новой вкладке с отдельными настройками или скачайте HTML-файл. Текущая версия не изменится.",
+    "openPast": "Открыть",
+    "savePast": "Скачать",
+    "pastAll": "Все версии",
+    "pastLoading": "Загрузка…",
+    "pastEmpty": "Нет доступных предыдущих версий.",
+    "pastUnavailable": "Проверьте подключение и снова откройте историю версий.",
+    "language": "Язык",
+    "auto": "Автоматически",
+    "help": "Справка",
+    "close": "Закрыть",
+    "installApple": "В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить».",
+    "installAndroid": "В Chrome откройте меню ⋮, выберите «Установить» или «Добавить на главный экран» и следуйте инструкциям.",
+    "download": "Скачать HTML для работы офлайн",
+    "browserUpdates": "При каждом открытии браузер проверяет обновления.",
+    "updates": "Чтобы обновить установленное приложение, нажмите «Проверить и установить обновления». Новая версия откроется при следующем запуске.",
+    "downloadHelp": "Сохраните текущую версию в автономный HTML-файл. Скачивание не обновляет установленное приложение. После обновления скачайте файл снова.",
+    "fixedVersion": "HTML-файл не обновляется автоматически даже при подключении к интернету. Чтобы получить новую версию, скачайте файл ещё раз.",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "feedback": "Сообщить о проблеме / идея / пожелание",
+    "clear": "Сброс",
+    "checkUpdate": "Проверить и установить обновления",
+    "checking": "Проверка…",
+    "latest": "У вас последняя версия.",
+    "updated": "Новая версия будет доступна при следующем запуске.",
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку."
+  },
+  "tr": {
+    "name": "Türkçe",
+    "pastTitle": "Sürüm geçmişi",
+    "pastCurrent": "Geçerli sürüm",
+    "pastHint": "Ayarları ayrı tutulan sabit bir sürümü yeni sekmede açın veya HTML dosyasını indirin. Geçerli sürüm değişmez.",
+    "openPast": "Aç",
+    "savePast": "İndir",
+    "pastAll": "Tüm sürümleri göster",
+    "pastLoading": "Yükleniyor…",
+    "pastEmpty": "Önceki sürüm yok.",
+    "pastUnavailable": "Bağlantıyı kontrol edip sürüm geçmişini yeniden açın.",
+    "language": "Dil",
+    "auto": "Otomatik",
+    "help": "Yardım",
+    "close": "Kapat",
+    "installApple": "Safari’de Paylaş → Ana Ekrana Ekle → Ekle seçeneklerine dokunun.",
+    "installAndroid": "Chrome’da ⋮ menüsünü açın, Yükle veya Ana ekrana ekle seçeneğine dokunun ve talimatları izleyin.",
+    "download": "Çevrimdışı HTML dosyasını indir",
+    "browserUpdates": "Tarayıcı her açılışta güncellemeleri denetler.",
+    "updates": "Yüklü uygulamayı güncellemek için “Güncellemeleri denetle ve yükle” seçeneğine dokunun. Yeni sürüm bir sonraki açılışta etkinleşir.",
+    "downloadHelp": "Geçerli sürümü çevrimdışı HTML olarak kaydeder. Yüklü uygulama güncellenmez. Güncellemeden sonra dosyayı yeniden indirin.",
+    "fixedVersion": "HTML dosyası internete bağlıyken bile otomatik olarak güncellenmez. Yeni sürüm için dosyayı yeniden indirin.",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "feedback": "Sorun bildir / öneri / yeni uygulama isteği",
+    "clear": "Sıfırla",
+    "checkUpdate": "Güncellemeleri denetle ve yükle",
+    "checking": "Kontrol ediliyor…",
+    "latest": "Sürüm güncel.",
+    "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin."
+  },
+  "ar": {
+    "name": "العربية",
+    "pastTitle": "سجل الإصدارات",
+    "pastCurrent": "الإصدار الحالي",
+    "pastHint": "افتح إصدارًا ثابتًا بإعدادات مستقلة في علامة تبويب جديدة أو نزّل ملف HTML. لن يتغير الإصدار الحالي.",
+    "openPast": "فتح",
+    "savePast": "تنزيل",
+    "pastAll": "عرض كل الإصدارات",
+    "pastLoading": "جارٍ التحميل…",
+    "pastEmpty": "لا توجد إصدارات سابقة متاحة.",
+    "pastUnavailable": "تحقق من الاتصال بالإنترنت وافتح سجل الإصدارات مجددًا.",
+    "language": "اللغة",
+    "auto": "تلقائي",
+    "help": "المساعدة",
+    "close": "إغلاق",
+    "installApple": "في Safari اختر مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
+    "installAndroid": "في Chrome، افتح قائمة ⋮ واختر «تثبيت» أو «إضافة إلى الشاشة الرئيسية»، ثم اتبع التعليمات.",
+    "download": "تنزيل ملف HTML للعمل دون اتصال",
+    "browserUpdates": "يتحقق المتصفح من التحديثات عند كل فتح.",
+    "updates": "لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها». يسري التحديث عند فتح التطبيق مجددًا.",
+    "downloadHelp": "احفظ الإصدار الحالي كملف HTML للاستخدام دون اتصال. لا يؤدي التنزيل إلى تحديث التطبيق المثبّت. نزّل الملف مجددًا بعد التحديث.",
+    "fixedVersion": "لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "feedback": "الإبلاغ عن مشكلة / اقتراح / أمنية",
+    "clear": "مسح",
+    "checkUpdate": "التحقق من التحديثات وتثبيتها",
+    "checking": "جارٍ التحقّق…",
+    "latest": "لديك أحدث إصدار.",
+    "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا."
+  },
+  "hi": {
+    "name": "हिन्दी",
+    "pastTitle": "संस्करण इतिहास",
+    "pastCurrent": "मौजूदा संस्करण",
+    "pastHint": "अलग सेटिंग वाला पुराना संस्करण नए टैब में खोलें या HTML फ़ाइल डाउनलोड करें। यह अपने आप अपडेट नहीं होगा और मौजूदा संस्करण नहीं बदलेगा।",
+    "openPast": "खोलें",
+    "savePast": "डाउनलोड करें",
+    "pastAll": "सभी संस्करण दिखाएँ",
+    "pastLoading": "लोड हो रहा है…",
+    "pastEmpty": "कोई पुराना संस्करण उपलब्ध नहीं है।",
+    "pastUnavailable": "इंटरनेट कनेक्शन जाँचें और इतिहास फिर से खोलें।",
+    "language": "भाषा",
+    "auto": "स्वचालित",
+    "help": "सहायता",
+    "close": "बंद करें",
+    "installApple": "Safari में शेयर करें → होम स्क्रीन पर जोड़ें → जोड़ें पर टैप करें।",
+    "installAndroid": "Chrome में ⋮ मेन्यू खोलें, इंस्टॉल करें या होम स्क्रीन पर जोड़ें चुनें और निर्देशों का पालन करें।",
+    "download": "ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें",
+    "browserUpdates": "ब्राउज़र हर बार खोलने पर अपडेट जाँचता है।",
+    "updates": "इंस्टॉल किए गए ऐप को अपडेट करने के लिए “अपडेट देखें और इंस्टॉल करें” चुनें। अगली बार खोलने पर नया संस्करण चलेगा।",
+    "downloadHelp": "मौजूदा संस्करण को ऑफ़लाइन HTML फ़ाइल में सहेजें। डाउनलोड से इंस्टॉल किया गया ऐप अपडेट नहीं होगा। अपडेट के बाद फ़ाइल फिर डाउनलोड करें।",
+    "fixedVersion": "इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "feedback": "समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध",
+    "clear": "रीसेट",
+    "checkUpdate": "अपडेट देखें और इंस्टॉल करें",
+    "checking": "जाँच जारी है…",
+    "latest": "आपके पास नवीनतम संस्करण है।",
+    "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।"
+  },
+  "bn": {
+    "name": "বাংলা",
+    "pastTitle": "সংস্করণের ইতিহাস",
+    "pastCurrent": "বর্তমান সংস্করণ",
+    "pastHint": "আলাদা সেটিংসসহ পুরোনো সংস্করণ নতুন ট্যাবে খুলুন বা HTML ফাইল ডাউনলোড করুন। এটি নিজে থেকে আপডেট হবে না এবং বর্তমান সংস্করণ বদলাবে না।",
+    "openPast": "খুলুন",
+    "savePast": "ডাউনলোড",
+    "pastAll": "সব সংস্করণ দেখুন",
+    "pastLoading": "লোড হচ্ছে…",
+    "pastEmpty": "কোনো পুরোনো সংস্করণ নেই।",
+    "pastUnavailable": "ইন্টারনেট সংযোগ দেখে আবার ইতিহাস খুলুন।",
+    "language": "ভাষা",
+    "auto": "স্বয়ংক্রিয়",
+    "help": "সহায়তা",
+    "close": "বন্ধ করুন",
+    "installApple": "Safari-তে শেয়ার → হোম স্ক্রিনে যোগ করুন → যোগ করুন চাপুন।",
+    "installAndroid": "Chrome-এ ⋮ মেনু খুলুন, ইনস্টল করুন বা হোম স্ক্রিনে যোগ করুন বেছে নিন এবং নির্দেশনা অনুসরণ করুন।",
+    "download": "অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন",
+    "browserUpdates": "ব্রাউজার প্রতিবার খোলার সময় আপডেট খোঁজে।",
+    "updates": "ইনস্টল করা অ্যাপ আপডেট করতে “আপডেট খুঁজুন ও ইনস্টল করুন” বেছে নিন। পরের বার খুললে নতুন সংস্করণ চালু হবে।",
+    "downloadHelp": "বর্তমান সংস্করণ অফলাইন HTML ফাইল হিসেবে রাখুন। ডাউনলোড করলে ইনস্টল করা অ্যাপ আপডেট হয় না। আপডেটের পর আবার ডাউনলোড করুন।",
+    "fixedVersion": "ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "feedback": "সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ",
+    "clear": "মুছুন",
+    "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন",
+    "checking": "যাচাই চলছে…",
+    "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
+    "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।"
+  },
+  "id": {
+    "name": "Bahasa Indonesia",
+    "pastTitle": "Riwayat versi",
+    "pastCurrent": "Versi saat ini",
+    "pastHint": "Buka versi tetap di tab baru dengan pengaturan terpisah atau unduh file HTML. Versi saat ini tidak berubah.",
+    "openPast": "Buka",
+    "savePast": "Unduh",
+    "pastAll": "Tampilkan semua versi",
+    "pastLoading": "Memuat…",
+    "pastEmpty": "Belum ada versi sebelumnya.",
+    "pastUnavailable": "Periksa koneksi internet dan buka kembali riwayat versi.",
+    "language": "Bahasa",
+    "auto": "Otomatis",
+    "help": "Bantuan",
+    "close": "Tutup",
+    "installApple": "Di Safari, ketuk Bagikan → Tambah ke Layar Utama → Tambah.",
+    "installAndroid": "Di Chrome, buka menu ⋮, pilih Instal atau Tambahkan ke layar utama, lalu ikuti petunjuknya.",
+    "download": "Unduh HTML untuk penggunaan offline",
+    "browserUpdates": "Browser memeriksa pembaruan setiap kali dibuka.",
+    "updates": "Untuk memperbarui aplikasi terinstal, pilih “Periksa dan instal pembaruan”. Versi baru berlaku saat aplikasi dibuka kembali.",
+    "downloadHelp": "Simpan versi saat ini sebagai HTML luring. Unduhan tidak memperbarui aplikasi terinstal. Unduh kembali setelah memperbarui aplikasi.",
+    "fixedVersion": "File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru.",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "feedback": "Laporkan masalah / saran / ide aplikasi",
+    "clear": "Hapus",
+    "checkUpdate": "Periksa dan instal pembaruan",
+    "checking": "Memeriksa…",
+    "latest": "Versi sudah terbaru.",
+    "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi."
+  },
+  "vi": {
+    "name": "Tiếng Việt",
+    "pastTitle": "Lịch sử phiên bản",
+    "pastCurrent": "Phiên bản hiện tại",
+    "pastHint": "Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.",
+    "openPast": "Mở",
+    "savePast": "Tải xuống",
+    "pastAll": "Hiện tất cả phiên bản",
+    "pastLoading": "Đang tải…",
+    "pastEmpty": "Chưa có phiên bản cũ.",
+    "pastUnavailable": "Kiểm tra kết nối rồi mở lại lịch sử phiên bản.",
+    "language": "Ngôn ngữ",
+    "auto": "Tự động",
+    "help": "Hướng dẫn",
+    "close": "Đóng",
+    "installApple": "Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.",
+    "installAndroid": "Trong Chrome, mở trình đơn ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.",
+    "download": "Tải tệp HTML dùng ngoại tuyến",
+    "browserUpdates": "Trình duyệt kiểm tra cập nhật mỗi khi mở.",
+    "updates": "Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”. Phiên bản mới có hiệu lực vào lần mở tiếp theo.",
+    "downloadHelp": "Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.",
+    "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng",
+    "clear": "Xóa",
+    "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
+    "checking": "Đang kiểm tra…",
+    "latest": "Bạn đang dùng phiên bản mới nhất.",
+    "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại."
+  },
+  "th": {
+    "name": "ไทย",
+    "pastTitle": "ประวัติเวอร์ชัน",
+    "pastCurrent": "เวอร์ชันปัจจุบัน",
+    "pastHint": "เปิดเวอร์ชันเก่าที่ไม่อัปเดตอัตโนมัติในแท็บใหม่โดยแยกการตั้งค่า หรือดาวน์โหลดไฟล์ HTML เวอร์ชันปัจจุบันจะไม่เปลี่ยนแปลง",
+    "openPast": "เปิด",
+    "savePast": "ดาวน์โหลด",
+    "pastAll": "แสดงทุกเวอร์ชัน",
+    "pastLoading": "กำลังโหลด…",
+    "pastEmpty": "ไม่มีเวอร์ชันเก่าให้ใช้",
+    "pastUnavailable": "ตรวจสอบการเชื่อมต่อแล้วเปิดประวัติเวอร์ชันอีกครั้ง",
+    "language": "ภาษา",
+    "auto": "อัตโนมัติ",
+    "help": "วิธีใช้",
+    "close": "ปิด",
+    "installApple": "ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม",
+    "installAndroid": "ใน Chrome ให้เปิดเมนู ⋮ เลือกติดตั้งหรือเพิ่มลงในหน้าจอหลัก แล้วทำตามคำแนะนำ",
+    "download": "ดาวน์โหลด HTML สำหรับใช้ออฟไลน์",
+    "browserUpdates": "เบราว์เซอร์จะตรวจสอบการอัปเดตทุกครั้งที่เปิด",
+    "updates": "หากต้องการอัปเดตแอปที่ติดตั้ง ให้เลือก “ตรวจสอบและติดตั้งการอัปเดต” เวอร์ชันใหม่จะมีผลเมื่อเปิดครั้งถัดไป",
+    "downloadHelp": "บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์ การดาวน์โหลดจะไม่อัปเดตแอปที่ติดตั้ง โปรดดาวน์โหลดไฟล์อีกครั้งหลังอัปเดต",
+    "fixedVersion": "ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "feedback": "แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่",
+    "clear": "ล้าง",
+    "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต",
+    "checking": "กำลังตรวจสอบ…",
+    "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
+    "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return 'zh-CN';
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'zh-CN';
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+
+// Product-specific bilingual UI strings (Beta: en + zh-TW; other locales cleanly fall back to en).
+const uiMessages = {
+  en: {
+    appName: 'Lead Sheet',
+    beta: 'Beta',
+    byAuthor: 'by TaiOne',
+    songSelectLabel: 'Select song',
+    library: 'Songs',
+    transposeDown: 'Transpose down one semitone',
+    transposeUp: 'Transpose up one semitone',
+    transposeReset: 'Reset transpose',
+    keyPrefix: 'Key',
+    playPrefix: 'Play',
+    capoLabel: 'Capo',
+    capoOff: 'Off',
+    capoFret: 'Fret',
+    viewEdit: 'Edit',
+    viewSplit: 'Split',
+    viewSheet: 'Sheet',
+    scrollStart: 'Scroll',
+    scrollStop: 'Stop',
+    scrollSpeedDown: 'Slower scroll',
+    scrollSpeedUp: 'Faster scroll',
+    scrollDone: 'Reached end of sheet.',
+    options: 'Options',
+    print: 'Print',
+    editorPlaceholder: '{title: My Song}\n{artist: Artist}\n{key: C}\n{tempo: 96}\n\n[Verse 1]\n[C]Type lyrics with [Am]chords in brackets,\n[F]or paste chords above [G]lyrics and align.',
+    editorTitle: 'ChordPro Editor',
+    alignTwoLine: 'Align 2-line',
+    alignDone: 'Aligned chord lines into [Chord] format.',
+    alignNone: 'No 2-line chord-over-lyric pairs found.',
+    quickInsert: 'Insert chord',
+    clearEditor: 'Clear',
+    clearDone: 'Editor cleared. Undo to restore.',
+    undo: 'Undo',
+    undoDone: 'Previous content restored.',
+    untitled: 'Untitled Song',
+    emptySheetTitle: 'Start typing your lead sheet',
+    emptySheetHint: 'Use [C]chord [Am]brackets or paste two-line chords and tap Align 2-line.',
+    optionsTitle: 'Sheet Options',
+    accidentalLabel: 'Accidentals',
+    accAuto: 'Auto',
+    accSharp: '♯',
+    accFlat: '♭',
+    fontSizeLabel: 'Text size',
+    columnsLabel: 'Columns',
+    col1: '1 col',
+    col2: '2 cols',
+    chordsOnlyLabel: 'Chords only (hide lyrics)',
+    nashvilleLabel: 'Nashville numbers (1–7)',
+    libraryTitle: 'Songs & Backup',
+    newSong: 'New song',
+    duplicateSong: 'Duplicate',
+    deleteSong: 'Delete',
+    confirmDelete: 'Tap again to delete',
+    deletedSong: 'Song deleted. Undo to restore.',
+    sampleBadge: 'Sample',
+    backupHeading: 'Backup & Export',
+    copyText: 'Copy plain text',
+    copiedText: 'Aligned text copied.',
+    copyFailed: 'Copy failed. Select and copy manually.',
+    exportCho: 'Export .cho',
+    importCho: 'Import .cho',
+    exportJson: 'Backup JSON',
+    importJson: 'Restore JSON',
+    backupSaved: 'JSON backup downloaded.',
+    choSaved: 'ChordPro file downloaded.',
+    importSuccess: 'Imported successfully.',
+    importInvalid: 'Invalid file format. Nothing changed.',
+    backupNote: 'All songs and settings stay strictly in this browser. Back up regularly as JSON.',
+    savedLocally: 'Saved locally',
+    storageWarning: 'Browser storage unavailable; changes stay in memory.',
+    syntaxTitle: 'ChordPro quick guide',
+    syntaxBody: 'Use {title: ...}, {artist: ...}, {key: C}, {tempo: 92}, {time: 4/4}. Wrap sections like [Verse 1] or [Chorus], and place chords right before syllables like [G/B]cross. Pure bar lines like | C | G/B | Am | F | work automatically.',
+    shortcutsTitle: 'Shortcuts',
+    shortcutsBody: 'Ctrl/⌘+S downloads the offline HTML file. Space starts or stops auto-scroll when the editor is not focused.',
+    shareBtn: 'Share link',
+    shareDone: 'Link copied.',
+    shareNote: 'Shares only the tool link, never your songs or edits.',
+    guideSubtitle: 'Chord-over-lyric alignment, transpose, auto-scroll, and clean PDF printing.',
+    printHint: 'Use Print → Save as PDF for crisp A4/Letter lead sheets.',
+    chordWord: 'chord',
+    songCount: 'songs',
+    resetKey: '0',
+    autoLang: 'Auto',
+    newSongTemplate: '{title: New Song}\n{artist: }\n{key: C}\n{tempo: 96}\n{time: 4/4}\n\n[Verse 1]\n[C]First line of [G]lyrics goes [Am]here,\n[F]Simple chords keep [G]everything [C]clear.\n\n[Chorus]\n[F]Sing the hook out [G]loud and [C]free,\n[Dm7]Right inside your [G7]favorite [C]key.'
+  },
+  'zh-TW': {
+    appName: '和弦簡譜排版器',
+    beta: 'Beta',
+    byAuthor: 'by TaiOne',
+    songSelectLabel: '選擇樂譜',
+    library: '曲庫',
+    transposeDown: '降一個半音',
+    transposeUp: '升一個半音',
+    transposeReset: '重設移調',
+    keyPrefix: '調性',
+    playPrefix: '彈奏',
+    capoLabel: '移調夾',
+    capoOff: '不用',
+    capoFret: '格',
+    viewEdit: '編輯',
+    viewSplit: '雙欄',
+    viewSheet: '譜面',
+    scrollStart: '捲動',
+    scrollStop: '停止',
+    scrollSpeedDown: '放慢捲動',
+    scrollSpeedUp: '加快捲動',
+    scrollDone: '已捲動至樂譜結尾。',
+    options: '版面',
+    print: '列印',
+    editorPlaceholder: '{title: 我的歌曲}\n{artist: 作者}\n{key: C}\n{tempo: 96}\n\n[主歌 1]\n[C]把和弦放在[Am]字詞正前方，\n[F]或貼上雙行譜[G]再按一鍵對齊。',
+    editorTitle: 'ChordPro 編輯區',
+    alignTwoLine: '對齊雙行譜',
+    alignDone: '已將雙行和弦歌詞轉為 [和弦] 格式。',
+    alignNone: '未偵測到可對齊的雙行和弦歌詞。',
+    quickInsert: '插入和弦',
+    clearEditor: '清空',
+    clearDone: '已清空編輯區，可按復原救回。',
+    undo: '復原',
+    undoDone: '已還原上一步內容。',
+    untitled: '未命名樂譜',
+    emptySheetTitle: '開始輸入你的和弦簡譜',
+    emptySheetHint: '使用 [C]歌詞 [Am]格式，或貼上雙行譜後按「對齊雙行譜」。',
+    optionsTitle: '譜面設定',
+    accidentalLabel: '升降記號',
+    accAuto: '自動',
+    accSharp: '♯',
+    accFlat: '♭',
+    fontSizeLabel: '字體大小',
+    columnsLabel: '欄數',
+    col1: '單欄',
+    col2: '雙欄',
+    chordsOnlyLabel: '只顯示和弦（隱藏歌詞）',
+    nashvilleLabel: '級數譜顯示（1–7）',
+    libraryTitle: '曲庫與備份',
+    newSong: '新增樂譜',
+    duplicateSong: '複製',
+    deleteSong: '刪除',
+    confirmDelete: '再按一次刪除',
+    deletedSong: '已刪除樂譜，可按復原救回。',
+    sampleBadge: '範例',
+    backupHeading: '備份與匯出',
+    copyText: '複製純文字',
+    copiedText: '已複製對齊純文字譜。',
+    copyFailed: '複製失敗，請手動選取複製。',
+    exportCho: '匯出 .cho',
+    importCho: '匯入 .cho',
+    exportJson: '備份 JSON',
+    importJson: '還原 JSON',
+    backupSaved: '已下載 JSON 備份檔。',
+    choSaved: '已下載 ChordPro 檔。',
+    importSuccess: '匯入完成。',
+    importInvalid: '檔案格式無效，未更動現有資料。',
+    backupNote: '所有樂譜與偏好皆只儲存在本機瀏覽器，建議定期下載 JSON 備份。',
+    savedLocally: '已存本機',
+    storageWarning: '無法存取本機儲存，變更暫存於記憶體。',
+    syntaxTitle: 'ChordPro 快速語法',
+    syntaxBody: '可用 {title: ...}、{artist: ...}、{key: G}、{tempo: 82}、{time: 4/4} 標記資訊；段落用 [主歌 1] 或 [副歌]；和弦直接放在要對齊的字前，如 [G/B]輕輕。純小節線如 | G | D/F# | Em7 | Cadd9 | 也會自動排版。',
+    shortcutsTitle: '快捷鍵',
+    shortcutsBody: 'Ctrl/⌘+S 可下載固定版離線 HTML；焦點不在編輯區時，按空白鍵可開始／停止自動捲動。',
+    shareBtn: '分享連結',
+    shareDone: '已複製工具連結。',
+    shareNote: '僅分享本工具網址，不會包含任何樂譜內容。',
+    guideSubtitle: '歌詞上方自動對齊和弦、一鍵移調、自動捲動與乾淨 PDF 列印。',
+    printHint: '點「列印」後選擇「另存為 PDF」，即可輸出整潔的 A4/Letter 樂譜。',
+    chordWord: '和弦',
+    songCount: '首樂譜',
+    resetKey: '0',
+    autoLang: '自動',
+    newSongTemplate: '{title: 新樂譜}\n{artist: }\n{key: C}\n{tempo: 88}\n{time: 4/4}\n\n[主歌 1]\n[C]寫下第一句[G]想唱的旋[Am]律，\n[F]和弦穩穩[G]落在字詞[C]上。\n\n[副歌]\n[F]一鍵升降[G]找到舒服的[C]調，\n[Dm7]列印分享[G7]乾淨又明[C]瞭。'
+  }
+};
+
+function getUiText(lang, key) {
+  const dict = uiMessages[lang] || uiMessages.en;
+  return Object.hasOwn(dict, key) ? dict[key] : (uiMessages.en[key] || key);
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, uiMessages, getUiText, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Pure music theory & ChordPro parser engine (zero DOM dependencies).
+// Handles chord detection, enharmonic transposition, capo shapes,
+// Nashville numbers, 2-line chord-over-lyric conversion, and CJK-aware text export.
+(() => {
+  const NOTE_PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  const SHARPS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+  const FLATS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+  const SHARP_KEYS = new Set(['G', 'D', 'A', 'E', 'B', 'F#', 'C#', 'Em', 'Bm', 'F#m', 'C#m', 'G#m', 'D#m', 'A#m']);
+  const FLAT_KEYS = new Set(['F', 'Bb', 'Eb', 'Ab', 'Db', 'Gb', 'Cb', 'Dm', 'Gm', 'Cm', 'Fm', 'Bbm', 'Ebm', 'Abm']);
+  const NASHVILLE_DEG = ['1', 'b2', '2', 'b3', '3', '4', 'b5', '5', 'b6', '6', 'b7', '7'];
+
+  const SECTION_WORDS = /^(?:verse|chorus|pre-?chorus|bridge|intro|outro|solo|interlude|coda|tag|ending|hook|refrain|instrumental|vamp|turnaround|pre|ch|br|主歌|副歌|導歌|橋段|前奏|間奏|尾奏|獨奏|重複|樂段)(?:\s*[\dA-Za-z\-]+|\s*[:：].*)?$/i;
+
+  const CHORD_QUAL = '(?:maj|min|M|m|dim|aug|sus|add|alt|dom|ø|°|\\+|Δ|−|-)?[0-9]*(?:[#b♯♭+\\-](?:5|9|11|13))?';
+  const CHORD_RE = new RegExp(
+    `^(?:N\\.?C\\.?|[A-G](?:[#b♯♭]{1,2})?(?:${CHORD_QUAL})*(?:\\([A-Za-z0-9#b♯♭+\\-,/\\s]+\\))?(?:\\/[A-G](?:[#b♯♭]{1,2})?)?)$`
+  );
+  const KEY_RE = /^([A-G])([#b♯♭]{0,2})(m|min|maj)?$/i;
+  const BAR_TOKEN_RE = /^(?:\|\|?|\|:|:\||%|\/|\\-|–|—|x\d+|\(\s*x\d+\s*\)|\.{2,})$/i;
+
+  function mod12(n) {
+    return ((n % 12) + 12) % 12;
+  }
+
+  function normalizeAsciiAcc(s) {
+    return String(s || '')
+      .replaceAll('♯', '#')
+      .replaceAll('♭', 'b')
+      .replaceAll('𝄪', '##')
+      .replaceAll('𝄫', 'bb');
+  }
+
+  function formatPrettyAcc(s) {
+    return String(s || '')
+      .replace(/([A-G])#/g, '$1♯')
+      .replace(/([A-G])b(?![a-z])/g, '$1♭')
+      .replace(/\/([A-G])#/g, '/$1♯')
+      .replace(/\/([A-G])b(?![a-z])/g, '/$1♭')
+      .replace(/([0-9(])#/g, '$1♯')
+      .replace(/([0-9(])b(?=[0-9])/g, '$1♭');
+  }
+
+  function noteToPc(letter, acc = '') {
+    const base = NOTE_PC[letter.toUpperCase()];
+    if (base === undefined) return null;
+    let delta = 0;
+    for (const ch of normalizeAsciiAcc(acc)) {
+      if (ch === '#') delta += 1;
+      else if (ch === 'b') delta -= 1;
+    }
+    return mod12(base + delta);
+  }
+
+  function pcToNote(pc, useSharps) {
+    const table = useSharps ? SHARPS : FLATS;
+    return table[mod12(pc)];
+  }
+
+  function parseKey(keyStr) {
+    if (!keyStr) return null;
+    const clean = normalizeAsciiAcc(keyStr.trim()).replace(/\s+/g, '');
+    const m = KEY_RE.exec(clean);
+    if (!m) return null;
+    const pc = noteToPc(m[1], m[2] || '');
+    if (pc === null) return null;
+    const minor = Boolean(m[3] && /^m(?:in)?$/.test(m[3]) && m[3] !== 'M');
+    const canonicalRoot = (m[2] === '#' ? SHARPS[pc] : m[2] === 'b' ? FLATS[pc] : m[1].toUpperCase() + (m[2] || ''));
+    return { pc, minor, name: canonicalRoot + (minor ? 'm' : ''), acc: m[2] || '' };
+  }
+
+  function shouldUseSharps(keyStr, pref = 'auto') {
+    if (pref === 'sharp') return true;
+    if (pref === 'flat') return false;
+    if (!keyStr) return false;
+    const clean = normalizeAsciiAcc(keyStr.trim()).replace(/\s+/g, '');
+    if (SHARP_KEYS.has(clean)) return true;
+    if (FLAT_KEYS.has(clean)) return false;
+    if (clean.includes('#')) return true;
+    if (clean.includes('b')) return false;
+    return false; // Neutral keys (C / Am) default to flat spellings for borrowed chords (Bb, Eb)
+  }
+
+  function transposeKeyName(keyStr, semitones, pref = 'auto') {
+    const parsed = parseKey(keyStr);
+    if (!parsed) return keyStr || '';
+    const newPc = mod12(parsed.pc + semitones);
+    let useSharps;
+    if (pref === 'sharp') useSharps = true;
+    else if (pref === 'flat') useSharps = false;
+    else {
+      // Natural key signature spelling when transposing
+      const sharpPcs = new Set([2, 4, 7, 9, 11]); // D, E, G, A, B
+      const sharpMinorPcs = new Set([4, 6, 9, 11, 1, 8]); // Em, F#m, Am, Bm, C#m, G#m
+      if (newPc === 6) useSharps = true; // F# preferred by default for major/pop unless flat selected
+      else if (parsed.minor) useSharps = sharpMinorPcs.has(newPc);
+      else useSharps = sharpPcs.has(newPc);
+    }
+    return pcToNote(newPc, useSharps) + (parsed.minor ? 'm' : '');
+  }
+
+  function isChordToken(raw) {
+    if (!raw) return false;
+    const clean = normalizeAsciiAcc(raw.trim());
+    if (!clean || clean.length > 20) return false;
+    if (SECTION_WORDS.test(clean)) return false;
+    // Reject plain words like "Add", "Dim", "Ma", "Be", "Go", "Am."
+    if (/^[A-G][a-z]{2,}$/.test(clean) && !/^[A-G](?:maj|min|dim|aug|sus|add|alt)$/.test(clean)) return false;
+    return CHORD_RE.test(clean);
+  }
+
+  function splitChord(raw) {
+    const clean = normalizeAsciiAcc(raw.trim());
+    if (/^N\.?C\.?$/i.test(clean)) return { isNC: true, raw: 'N.C.' };
+    const m = /^([A-G])([#b]{0,2})(.*?)(?:\/([A-G])([#b]{0,2}))?$/.exec(clean);
+    if (!m) return null;
+    const rootPc = noteToPc(m[1], m[2]);
+    const bassPc = m[4] ? noteToPc(m[4], m[5] || '') : null;
+    return {
+      isNC: false,
+      rootLetter: m[1],
+      rootAcc: m[2],
+      rootPc,
+      quality: m[3] || '',
+      bassLetter: m[4] || '',
+      bassAcc: m[5] || '',
+      bassPc
+    };
+  }
+
+  function transposeChord(raw, semitones, useSharps, pretty = true) {
+    if (!raw) return '';
+    const parts = splitChord(raw);
+    if (!parts) return raw;
+    if (parts.isNC) return 'N.C.';
+    const root = pcToNote(parts.rootPc + semitones, useSharps);
+    const bass = parts.bassPc !== null ? '/' + pcToNote(parts.bassPc + semitones, useSharps) : '';
+    const out = root + parts.quality + bass;
+    return pretty ? formatPrettyAcc(out) : out;
+  }
+
+  function chordToNashville(raw, keyStr, semitones = 0) {
+    const parts = splitChord(raw);
+    if (!parts) return raw;
+    if (parts.isNC) return 'N.C.';
+    const parsedKey = parseKey(keyStr) || { pc: 0, minor: false };
+    const targetKeyPc = mod12(parsedKey.pc + semitones);
+    const rootPc = mod12(parts.rootPc + semitones);
+    const deg = NASHVILLE_DEG[mod12(rootPc - targetKeyPc)];
+    const bass = parts.bassPc !== null
+      ? '/' + NASHVILLE_DEG[mod12(parts.bassPc + semitones - targetKeyPc)]
+      : '';
+    return formatPrettyAcc(deg + parts.quality + bass);
+  }
+
+  function getDiatonicPalette(keyStr, semitones = 0, pref = 'auto') {
+    const parsed = parseKey(keyStr) || { pc: 0, minor: false, name: 'C' };
+    const newKeyName = transposeKeyName(parsed.name, semitones, pref);
+    const useSharps = shouldUseSharps(newKeyName, pref);
+    const root = mod12(parsed.pc + semitones);
+    const intervals = parsed.minor
+      ? [[0, 'm'], [2, 'dim'], [3, ''], [5, 'm'], [7, 'm'], [7, '7'], [8, ''], [10, '']]
+      : [[0, ''], [2, 'm'], [4, 'm'], [5, ''], [7, ''], [7, '7'], [9, 'm'], [11, 'dim']];
+    const chords = intervals.map(([off, q]) => pcToNote(root + off, useSharps) + q);
+    // Add one common slash chord (V/7 or I/3) for quick pop writing
+    if (!parsed.minor) {
+      chords.splice(5, 0, pcToNote(root + 7, useSharps) + '/' + pcToNote(root + 11, useSharps));
+    }
+    return chords;
+  }
+
+  function isPureChordLine(line) {
+    const trimmed = line.trim();
+    if (!trimmed) return false;
+    if (/^\{.*\}$/.test(trimmed) || /^\[[^\]]+\]$/.test(trimmed) || /^#/.test(trimmed)) return false;
+    if (/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(trimmed)) return false; // CJK lyric line
+    const tokens = trimmed.replaceAll('|', ' | ').split(/\s+/).filter(Boolean);
+    if (!tokens.length) return false;
+    let chordCount = 0;
+    for (const tok of tokens) {
+      if (BAR_TOKEN_RE.test(tok)) continue;
+      if (isChordToken(tok)) {
+        chordCount++;
+        continue;
+      }
+      return false;
+    }
+    // Single bare "A" or "Am" alone without a bar could be a lyric word; allow multi-token or bar lines or explicit chord shapes
+    if (chordCount === 1 && tokens.length === 1 && /^(?:A|I)$/.test(tokens[0])) return false;
+    return chordCount > 0;
+  }
+
+  function parseDirective(line) {
+    const m = /^\{\s*([a-zA-Z_]+)\s*(?::\s*(.*?))?\s*\}$/.exec(line.trim());
+    if (!m) return null;
+    return { name: m[1].toLowerCase(), value: (m[2] ?? '').trim() };
+  }
+
+  function parseChordProLine(line) {
+    const segments = [];
+    const re = /\[([^\]]+)\]/g;
+    let last = 0;
+    let match;
+    let hasChord = false;
+    while ((match = re.exec(line)) !== null) {
+      if (match.index > last) {
+        const text = line.slice(last, match.index);
+        if (segments.length === 0) {
+          segments.push({ chord: '', lyric: text });
+        } else {
+          segments[segments.length - 1].lyric += text;
+        }
+      }
+      const token = match[1].trim();
+      if (isChordToken(token)) {
+        hasChord = true;
+        segments.push({ chord: token, lyric: '' });
+      } else {
+        // Non-chord bracket inside text stays literal
+        const lit = '[' + match[1] + ']';
+        if (segments.length === 0) segments.push({ chord: '', lyric: lit });
+        else segments[segments.length - 1].lyric += lit;
+      }
+      last = re.lastIndex;
+    }
+    if (last < line.length) {
+      const tail = line.slice(last);
+      if (segments.length === 0) segments.push({ chord: '', lyric: tail });
+      else segments[segments.length - 1].lyric += tail;
+    }
+    return { segments, hasChord };
+  }
+
+  // Group segments nicely so English words keep chord anchors at the exact syllable
+  // without breaking mid-word awkwardly, while CJK stays character-friendly.
+  function parseSong(source) {
+    const text = String(source || '').replaceAll('\r\n', '\n').replaceAll('\r', '\n');
+    const lines = text.split('\n');
+    const meta = {
+      title: '',
+      artist: '',
+      key: '',
+      tempo: '',
+      time: '',
+      capo: ''
+    };
+    const blocks = [];
+    let currentSection = { kind: 'default', label: '', lines: [] };
+    let inferredKey = '';
+
+    const pushSection = () => {
+      // Trim trailing blank lines inside each section
+      while (currentSection.lines.length && currentSection.lines[currentSection.lines.length - 1].type === 'blank') {
+        currentSection.lines.pop();
+      }
+      if (currentSection.label || currentSection.lines.length) {
+        blocks.push(currentSection);
+      }
+      currentSection = { kind: 'default', label: '', lines: [] };
+    };
+
+    for (let i = 0; i < lines.length; i++) {
+      const raw = lines[i];
+      const trimmed = raw.trim();
+
+      if (!trimmed) {
+        if (currentSection.lines.length && currentSection.lines[currentSection.lines.length - 1].type !== 'blank') {
+          currentSection.lines.push({ type: 'blank' });
+        }
+        continue;
+      }
+
+      const dir = parseDirective(trimmed);
+      if (dir) {
+        const { name, value } = dir;
+        if (name === 'title' || name === 't') meta.title = value;
+        else if (name === 'subtitle' || name === 'st' || name === 'artist' || name === 'a') meta.artist = value;
+        else if (name === 'key' || name === 'k') meta.key = value;
+        else if (name === 'tempo' || name === 'bpm') meta.tempo = value;
+        else if (name === 'time') meta.time = value;
+        else if (name === 'capo') meta.capo = value;
+        else if (name === 'start_of_chorus' || name === 'soc') {
+          pushSection();
+          currentSection = { kind: 'chorus', label: value || 'Chorus', lines: [] };
+        } else if (name === 'start_of_verse' || name === 'sov') {
+          pushSection();
+          currentSection = { kind: 'verse', label: value || 'Verse', lines: [] };
+        } else if (name === 'start_of_bridge' || name === 'sob') {
+          pushSection();
+          currentSection = { kind: 'bridge', label: value || 'Bridge', lines: [] };
+        } else if (name === 'end_of_chorus' || name === 'eoc' || name === 'end_of_verse' || name === 'eov' || name === 'end_of_bridge' || name === 'eob') {
+          pushSection();
+        } else if (name === 'comment' || name === 'c' || name === 'comment_italic' || name === 'ci') {
+          currentSection.lines.push({ type: 'comment', text: value });
+        }
+        continue;
+      }
+
+      // Section label: [Verse 1], [Chorus], # Bridge, or bare "Chorus:"
+      const bracketSec = /^\[([^\]]+)\]$/.exec(trimmed);
+      if (bracketSec && !isChordToken(bracketSec[1])) {
+        pushSection();
+        const label = bracketSec[1].trim();
+        const kind = /chorus|副歌|hook|refrain/i.test(label) ? 'chorus' :
+          /bridge|橋段/i.test(label) ? 'bridge' :
+          /intro|outro|前奏|尾奏|間奏|solo|interlude/i.test(label) ? 'instrumental' : 'verse';
+        currentSection = { kind, label, lines: [] };
+        continue;
+      }
+      if (/^#{1,3}\s+(.+)$/.test(trimmed)) {
+        pushSection();
+        const label = trimmed.replace(/^#{1,3}\s+/, '').trim();
+        const kind = /chorus|副歌/i.test(label) ? 'chorus' : /bridge|橋段/i.test(label) ? 'bridge' : 'verse';
+        currentSection = { kind, label, lines: [] };
+        continue;
+      }
+
+      // Pure chord-bar line (no inline brackets)
+      if (!trimmed.includes('[') && isPureChordLine(raw)) {
+        const tokens = trimmed.replaceAll('|', ' | ').split(/\s+/).filter(Boolean).map(tok => {
+          if (isChordToken(tok)) {
+            if (!inferredKey && parseKey(tok.replace(/(maj7|7|sus\d?|add\d+|dim7?|aug|9|11|13)/i, ''))) {
+              const p = splitChord(tok);
+              if (p && !p.isNC) inferredKey = pcToNote(p.rootPc, p.rootAcc === '#') + (/^m(?!aj)/.test(p.quality) ? 'm' : '');
+            }
+            return { chord: tok, isBar: false };
+          }
+          return { chord: tok, isBar: true };
+        });
+        currentSection.lines.push({ type: 'chordbar', tokens });
+        continue;
+      }
+
+      // Inline ChordPro line or plain lyric line
+      const parsed = parseChordProLine(raw);
+      if (parsed.hasChord && !inferredKey) {
+        const firstChord = parsed.segments.find(s => s.chord)?.chord;
+        if (firstChord) {
+          const p = splitChord(firstChord);
+          if (p && !p.isNC) inferredKey = pcToNote(p.rootPc, p.rootAcc === '#') + (/^m(?!aj)/.test(p.quality) ? 'm' : '');
+        }
+      }
+      currentSection.lines.push({ type: 'lyric', segments: parsed.segments, hasChord: parsed.hasChord });
+    }
+    pushSection();
+
+    if (!meta.key && inferredKey) meta.key = inferredKey;
+    return { meta, blocks, inferredKey: !meta.key ? '' : inferredKey };
+  }
+
+  // Convert two-line pasted chord-above-lyric text into inline ChordPro [C]lyric format.
+  function convertTwoLineToChordPro(source) {
+    const lines = String(source || '').replaceAll('\r\n', '\n').replaceAll('\r', '\n').split('\n');
+    const out = [];
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      const next = lines[i + 1];
+      if (next !== undefined && isPureChordLine(line) && next.trim() && !isPureChordLine(next) && !/^\{|^\[|^#/.test(next.trim())) {
+        // Extract chord positions in visual columns (CJK counts as 2 cols)
+        const chords = [];
+        const re = /\S+/g;
+        let m;
+        while ((m = re.exec(line)) !== null) {
+          if (isChordToken(m[0])) {
+            chords.push({ col: visualWidth(line.slice(0, m.index)), token: m[0] });
+          }
+        }
+        // Map visual column to character index in next line
+        const insertions = [];
+        for (const ch of chords) {
+          let w = 0;
+          let pos = 0;
+          while (pos < next.length && w < ch.col) {
+            w += charWidth(next[pos]);
+            pos++;
+          }
+          insertions.push({ pos, pad: Math.max(0, ch.col - w), token: ch.token });
+        }
+        // Apply right-to-left
+        let merged = next;
+        for (let k = insertions.length - 1; k >= 0; k--) {
+          const ins = insertions[k];
+          if (ins.pos >= merged.length && ins.pad > 0) {
+            merged = merged + ' '.repeat(Math.min(ins.pad, 12)) + '[' + ins.token + ']';
+          } else {
+            merged = merged.slice(0, ins.pos) + '[' + ins.token + ']' + merged.slice(ins.pos);
+          }
+        }
+        out.push(merged);
+        i++; // skip lyric line consumed
+      } else {
+        out.push(line);
+      }
+    }
+    return out.join('\n');
+  }
+
+  function charWidth(ch) {
+    if (!ch) return 0;
+    const code = ch.codePointAt(0);
+    // CJK, fullwidth forms, Hiragana, Katakana, Hangul
+    if (
+      (code >= 0x1100 && code <= 0x115f) ||
+      (code >= 0x2e80 && code <= 0x303e) ||
+      (code >= 0x3040 && code <= 0xa4cf) ||
+      (code >= 0xac00 && code <= 0xd7a3) ||
+      (code >= 0xf900 && code <= 0xfaff) ||
+      (code >= 0xfe10 && code <= 0xfe6f) ||
+      (code >= 0xff00 && code <= 0xff60) ||
+      (code >= 0xffe0 && code <= 0xffe6)
+    ) return 2;
+    return 1;
+  }
+
+  function visualWidth(str) {
+    let w = 0;
+    for (const ch of String(str || '')) w += charWidth(ch);
+    return w;
+  }
+
+  function formatChordLabel(raw, opts) {
+    const { shift = 0, useSharps = false, nashville = false, keyStr = 'C', soundingShift = 0, pretty = true, accidental = 'auto' } = opts || {};
+    if (nashville) return chordToNashville(raw, keyStr, soundingShift);
+    if (shift === 0 && accidental === 'auto') {
+      const parts = splitChord(raw);
+      if (!parts) return raw;
+      if (parts.isNC) return 'N.C.';
+      return pretty ? formatPrettyAcc(normalizeAsciiAcc(raw.trim())) : normalizeAsciiAcc(raw.trim());
+    }
+    return transposeChord(raw, shift, useSharps, pretty);
+  }
+
+  function exportPlainText(source, opts = {}) {
+    const parsed = parseSong(source);
+    const { transpose = 0, capo = 0, accidental = 'auto', nashville = false, chordsOnly = false } = opts;
+    const soundingKey = transposeKeyName(parsed.meta.key || 'C', transpose, accidental);
+    const playKey = transposeKeyName(parsed.meta.key || 'C', transpose - capo, accidental);
+    const useSharps = shouldUseSharps(playKey, accidental);
+    const shift = transpose - capo;
+    const lines = [];
+
+    if (parsed.meta.title) lines.push(parsed.meta.title);
+    const metaParts = [];
+    if (parsed.meta.artist) metaParts.push(parsed.meta.artist);
+    if (parsed.meta.key) metaParts.push(capo > 0 ? `Key ${soundingKey} (Capo ${capo}, play ${playKey})` : `Key ${soundingKey}`);
+    if (parsed.meta.tempo) metaParts.push(`${parsed.meta.tempo} BPM`);
+    if (parsed.meta.time) metaParts.push(parsed.meta.time);
+    if (metaParts.length) lines.push(metaParts.join(' · '));
+    lines.push('');
+
+    for (const block of parsed.blocks) {
+      if (block.label) lines.push(`[${block.label}]`);
+      for (const ln of block.lines) {
+        if (ln.type === 'blank') {
+          lines.push('');
+        } else if (ln.type === 'comment') {
+          lines.push(`(${ln.text})`);
+        } else if (ln.type === 'chordbar') {
+          lines.push(ln.tokens.map(t => t.isBar ? t.chord : formatChordLabel(t.chord, {
+            shift, useSharps, nashville, keyStr: parsed.meta.key || 'C', soundingShift: transpose, pretty: false, accidental
+          })).join(' '));
+        } else if (ln.type === 'lyric') {
+          if (chordsOnly) {
+            const chs = ln.segments.filter(s => s.chord).map(s => formatChordLabel(s.chord, {
+              shift, useSharps, nashville, keyStr: parsed.meta.key || 'C', soundingShift: transpose, pretty: false, accidental
+            }));
+            if (chs.length) lines.push(chs.join('   '));
+            continue;
+          }
+          if (!ln.hasChord) {
+            lines.push(ln.segments.map(s => s.lyric).join(''));
+            continue;
+          }
+          let chordLine = '';
+          let lyricLine = '';
+          for (const seg of ln.segments) {
+            const label = seg.chord ? formatChordLabel(seg.chord, {
+              shift, useSharps, nashville, keyStr: parsed.meta.key || 'C', soundingShift: transpose, pretty: false, accidental
+            }) : '';
+            const lyric = seg.lyric || '';
+            const cw = visualWidth(label);
+            const lw = visualWidth(lyric);
+            const targetW = Math.max(lw, label ? cw + 1 : 0);
+            chordLine += label + ' '.repeat(Math.max(0, targetW - cw));
+            lyricLine += lyric + ' '.repeat(Math.max(0, targetW - lw));
+          }
+          lines.push(chordLine.trimEnd());
+          if (lyricLine.trim()) lines.push(lyricLine.trimEnd());
+        }
+      }
+      lines.push('');
+    }
+    return lines.join('\n').trim() + '\n';
+  }
+
+  function exportTransposedChordPro(source, opts = {}) {
+    const { transpose = 0, capo = 0, accidental = 'auto' } = opts;
+    const parsed = parseSong(source);
+    const playKey = transposeKeyName(parsed.meta.key || 'C', transpose - capo, accidental);
+    const useSharps = shouldUseSharps(playKey, accidental);
+    const shift = transpose - capo;
+    const out = [];
+    for (const raw of String(source || '').replaceAll('\r\n', '\n').split('\n')) {
+      const dir = parseDirective(raw);
+      if (dir && (dir.name === 'key' || dir.name === 'k')) {
+        out.push(`{key: ${transposeKeyName(dir.value, transpose, accidental)}}`);
+        continue;
+      }
+      if (dir && dir.name === 'capo') {
+        out.push(`{capo: ${capo}}`);
+        continue;
+      }
+      if (!raw.includes('[') && isPureChordLine(raw)) {
+        out.push(raw.replace(/[^\s|]+/g, tok => isChordToken(tok) ? transposeChord(tok, shift, useSharps, false) : tok));
+        continue;
+      }
+      out.push(raw.replace(/\[([^\]]+)\]/g, (full, tok) =>
+        isChordToken(tok) ? '[' + transposeChord(tok, shift, useSharps, false) + ']' : full
+      ));
+    }
+    return out.join('\n');
+  }
+
+  const api = {
+    mod12,
+    normalizeAsciiAcc,
+    formatPrettyAcc,
+    parseKey,
+    shouldUseSharps,
+    transposeKeyName,
+    isChordToken,
+    splitChord,
+    transposeChord,
+    chordToNashville,
+    getDiatonicPalette,
+    isPureChordLine,
+    parseSong,
+    convertTwoLineToChordPro,
+    visualWidth,
+    formatChordLabel,
+    exportPlainText,
+    exportTransposedChordPro
+  };
+
+  if (typeof window !== 'undefined') window.LeadSheetMusic = api;
+  if (typeof module !== 'undefined') module.exports = api;
+})();
+</script>
+<script>
+'use strict';
+
+// Original copyright-free starter songs bundled with Lead Sheet.
+// Showcases English syllables, CJK character alignment, and jazzy flat-key charts.
+const SAMPLE_SONGS = [
+  {
+    id: 'sample-harbor-light',
+    isSample: true,
+    updatedAt: '2026-12-26T00:00:00.000Z',
+    source: `{title: Harbor Light}
+{artist: Original Demo · Folk}
+{key: C}
+{tempo: 92}
+{time: 4/4}
+
+[Intro]
+| C | G/B | Am7 | Fmaj7 |
+
+[Verse 1]
+[C]Morning breaks a[G/B]cross the quiet [Am7]bay,
+[Fmaj7]Salt air drifts while [C/E]lanterns fade a[Gsus4]way. [G]
+[C]Keep your oar in [G/B]rhythm with the [Am7]tide,
+[F]Every distant [G]shore is on our [C]side.
+
+[Chorus]
+[F]Hold the course till [G]golden shadows [Em7]fall, [Am7]
+[F]Hear the harbor [G]bell begin to [C]call. [C7]
+[F]Though the open [G]water turns so [E7/G#]wide, [Am]
+[Dm7]One small light will [G7]guide us safe in[C]side.
+
+[Verse 2]
+[C]Fold the charts and [G/B]rest your weary [Am7]hands,
+[Fmaj7]Evening paints the [C/E]timber and the [Gsus4]sand. [G]
+[C]Songs we hum re[G/B]turn along the [Am7]pier,
+[F]Closer now with [G]every mile we [C]steer.
+
+[Bridge]
+[Am]When the compass [Em7]hesitates at [Fmaj7]night,
+[Dm7]Watch the steady [G]ripple on the [C]right. [G/B]
+[Am]Simple chords will [F]carry us a[C/E]long,
+[Dm7]Home is never [F/G]far inside a [G]song.
+
+[Outro]
+| F | G | Em7 | Am7 |
+| Dm7 | G7 | C | C |`
+  },
+  {
+    id: 'sample-evening-breeze',
+    isSample: true,
+    updatedAt: '2026-12-26T00:00:00.000Z',
+    source: `{title: 晚風海港}
+{artist: 原創示範曲 · 民謠}
+{key: G}
+{tempo: 82}
+{time: 4/4}
+
+[前奏]
+| G | D/F# | Em7 | Cadd9 |
+
+[主歌 1]
+[G]晚風吹過[D/F#]港邊的石[Em7]階，
+[Cadd9]遠方漁火[G/B]輕輕亮起[Dsus4]來。[D]
+[G]我們把心[D/F#]事摺進信[Em7]封，
+[C]慢慢交給[D]海面上的[G]月。
+
+[副歌]
+[C]別擔心[D]明天的風[Bm7]向，[Em7]
+[Am7]腳步慢一[D7]點也能到[G]達。[G7]
+[C]如果黑夜[D]拉長了回[B7/D#]響，[Em]
+[Am7]抬頭還有[D7]星光照著[G]家。
+
+[主歌 2]
+[G]吉他弦音[D/F#]停在窗台[Em7]旁，
+[Cadd9]一杯熱茶[G/B]散開淡淡[Dsus4]香。[D]
+[G]記下每個[D/F#]轉調的微[Em7]光，
+[C]讓這首歌[D]陪你去遠[G]方。
+
+[尾奏]
+| C | D | Bm7 | Em7 |
+| Am7 | D7 | G | G |`
+  },
+  {
+    id: 'sample-sunday-coffee',
+    isSample: true,
+    updatedAt: '2026-12-26T00:00:00.000Z',
+    source: `{title: Sunday Coffee}
+{artist: Original Demo · Bossa / Jazz}
+{key: F}
+{tempo: 108}
+{time: 4/4}
+
+[Intro]
+| Fmaj7 | Dm7 | Gm7 | C9 |
+
+[Verse]
+[Fmaj7]Sunbeams climb the [Dm7]linen table[Gm7]cloth, [C9]
+[Fmaj7]Steam curls slow a[D7]bove the morning [Gm7]cup. [C7]
+[Bbmaj7]Nothing on the [Bbm6]calendar to[Am7]day, [D7b9]
+[Gm7]Just a quiet [C13]groove to lift us [Fmaj7]up. [C9]
+
+[Chorus]
+{comment: Light swing feel, play softly}
+[Bbmaj7]Pour another [Bbm6]round and let it [Am7]ring, [D7]
+[Gm7]Every open [C9]window starts to [Fmaj7]sing. [F7]
+[Bbmaj7]Pages turning [A7]lazy in the [Dm7]breeze, [G7]
+[Gm7]Finding simple [C9]magic in these [Fmaj7]keys.
+
+[Outro]
+| Gm7 | C9 | Am7 | D7b9 |
+| Gm7 | C13 | Fmaj7 | % |`
+  }
+];
+
+if (typeof window !== 'undefined') window.SAMPLE_SONGS = SAMPLE_SONGS;
+if (typeof module !== 'undefined') module.exports = { SAMPLE_SONGS };
+</script>
+<script>
+'use strict';
+
+(() => {
+  const M = window.LeadSheetMusic;
+  const SAMPLES = Array.isArray(window.SAMPLE_SONGS) ? window.SAMPLE_SONGS : [];
+  const STORAGE_KEY = 'lead-sheet:data:v1';
+  const LANG_KEY = 'lead-sheet:lang:v1';
+  const VALID_LANGS = Object.keys(messages);
+  const DEFAULT_PREFS = {
+    view: null,          // null -> auto ('split' on desktop, 'sheet' on mobile)
+    accidental: 'auto',  // 'auto' | 'sharp' | 'flat'
+    fontSize: 16,        // 12..28
+    columns: 1,          // 1 | 2
+    chordsOnly: false,
+    nashville: false,
+    scrollSpeed: 1.0     // 0.5..3.0
+  };
+
+  let state = {
+    songs: [],
+    activeId: '',
+    prefs: { ...DEFAULT_PREFS }
+  };
+  let songState = {};    // per-song { transpose: 0, capo: 0 }
+  let undoStack = [];
+  let storageOk = true;
+  let currentLang = 'en';
+  let saveTimer = null;
+  let toastTimer = null;
+  let deleteArmedId = '';
+  let deleteArmTimer = null;
+
+  // Auto-scroll state
+  let scrollRaf = null;
+  let scrollLastTime = 0;
+  let scrollAccum = 0;
+  let isScrolling = false;
+
+  const $ = id => document.getElementById(id);
+
+  // Elements
+  const el = {
+    appTitle: $('appTitle'),
+    version: $('version'),
+    language: $('language'),
+    help: $('help'),
+    helpDialog: $('helpDialog'),
+    close: $('close'),
+    shareBtn: $('shareBtn'),
+    feedback: $('feedback'),
+    songSelect: $('songSelect'),
+    libraryBtn: $('libraryBtn'),
+    transposeDown: $('transposeDown'),
+    transposeUp: $('transposeUp'),
+    transposeReset: $('transposeReset'),
+    keyDisplay: $('keyDisplay'),
+    shiftDisplay: $('shiftDisplay'),
+    modeEdit: $('modeEdit'),
+    modeSplit: $('modeSplit'),
+    modeSheet: $('modeSheet'),
+    scrollToggle: $('scrollToggle'),
+    scrollIcon: $('scrollIcon'),
+    scrollLabel: $('scrollLabel'),
+    optionsBtn: $('optionsBtn'),
+    printBtn: $('printBtn'),
+    editorPane: $('editorPane'),
+    alignBtn: $('alignBtn'),
+    undoBtn: $('undoBtn'),
+    clearBtn: $('clearBtn'),
+    chordPalette: $('chordPalette'),
+    editor: $('editor'),
+    sheetPane: $('sheetPane'),
+    sheetPaper: $('sheetPaper'),
+    sheetTitle: $('sheetTitle'),
+    sheetArtist: $('sheetArtist'),
+    sheetMeta: $('sheetMeta'),
+    sheetBody: $('sheetBody'),
+    scrollDock: $('scrollDock'),
+    scrollSlow: $('scrollSlow'),
+    scrollFast: $('scrollFast'),
+    scrollSpeedText: $('scrollSpeedText'),
+    scrollDockStop: $('scrollDockStop'),
+    optionsDialog: $('optionsDialog'),
+    optionsClose: $('optionsClose'),
+    capoSelect: $('capoSelect'),
+    accAutoBtn: $('accAutoBtn'),
+    accSharpBtn: $('accSharpBtn'),
+    accFlatBtn: $('accFlatBtn'),
+    fontDownBtn: $('fontDownBtn'),
+    fontUpBtn: $('fontUpBtn'),
+    fontSizeVal: $('fontSizeVal'),
+    col1Btn: $('col1Btn'),
+    col2Btn: $('col2Btn'),
+    chordsOnlyCheck: $('chordsOnlyCheck'),
+    nashvilleCheck: $('nashvilleCheck'),
+    libraryDialog: $('libraryDialog'),
+    libraryClose: $('libraryClose'),
+    newSongBtn: $('newSongBtn'),
+    duplicateSongBtn: $('duplicateSongBtn'),
+    songList: $('songList'),
+    copyTextBtn: $('copyTextBtn'),
+    exportChoBtn: $('exportChoBtn'),
+    importChoBtn: $('importChoBtn'),
+    exportJsonBtn: $('exportJsonBtn'),
+    importJsonBtn: $('importJsonBtn'),
+    importChoInput: $('importChoInput'),
+    importJsonInput: $('importJsonInput'),
+    toast: $('toast')
+  };
+
+  // Safe storage helpers (all wrapped in try/catch for Safari Private Mode & quota limits)
+  function readStorage(key) {
+    try {
+      return localStorage.getItem('archive:lead-sheet:v001:' + key);
+    } catch {
+      storageOk = false;
+      return null;
+    }
+  }
+
+  function writeStorage(key, value) {
+    try {
+      localStorage.setItem('archive:lead-sheet:v001:' + key, value);
+      storageOk = true;
+      return true;
+    } catch {
+      storageOk = false;
+      return false;
+    }
+  }
+
+  function removeStorage(key) {
+    try {
+      localStorage.removeItem('archive:lead-sheet:v001:' + key);
+    } catch {
+      storageOk = false;
+    }
+  }
+
+  function cloneSamples() {
+    return SAMPLES.map(s => ({
+      id: String(s.id),
+      isSample: true,
+      updatedAt: s.updatedAt || new Date().toISOString(),
+      source: String(s.source || '')
+    }));
+  }
+
+  function generateId() {
+    return 'song-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
+  }
+
+  function clamp(v, lo, hi) {
+    return Math.min(hi, Math.max(lo, v));
+  }
+
+  function loadState() {
+    const raw = readStorage(STORAGE_KEY);
+    if (!raw) {
+      state.songs = cloneSamples();
+      state.activeId = state.songs[0]?.id || '';
+      return;
+    }
+    try {
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') throw Error('Invalid root');
+      const songs = Array.isArray(parsed.songs)
+        ? parsed.songs
+            .filter(s => s && typeof s.id === 'string' && typeof s.source === 'string')
+            .map(s => ({
+              id: s.id,
+              isSample: Boolean(s.isSample),
+              updatedAt: typeof s.updatedAt === 'string' ? s.updatedAt : new Date().toISOString(),
+              source: s.source
+            }))
+        : [];
+      state.songs = songs.length ? songs : cloneSamples();
+      const prefs = parsed.prefs && typeof parsed.prefs === 'object' ? parsed.prefs : {};
+      state.prefs = {
+        view: ['edit', 'split', 'sheet'].includes(prefs.view) ? prefs.view : null,
+        accidental: ['auto', 'sharp', 'flat'].includes(prefs.accidental) ? prefs.accidental : 'auto',
+        fontSize: Number.isFinite(prefs.fontSize) ? clamp(Math.round(prefs.fontSize), 12, 28) : 16,
+        columns: prefs.columns === 2 ? 2 : 1,
+        chordsOnly: Boolean(prefs.chordsOnly),
+        nashville: Boolean(prefs.nashville),
+        scrollSpeed: Number.isFinite(prefs.scrollSpeed) ? clamp(Number(prefs.scrollSpeed), 0.5, 3.0) : 1.0
+      };
+      const ss = parsed.songState && typeof parsed.songState === 'object' ? parsed.songState : {};
+      songState = {};
+      for (const [id, v] of Object.entries(ss)) {
+        if (v && typeof v === 'object') {
+          songState[id] = {
+            transpose: Number.isInteger(v.transpose) ? clamp(v.transpose, -11, 11) : 0,
+            capo: Number.isInteger(v.capo) ? clamp(v.capo, 0, 11) : 0
+          };
+        }
+      }
+      state.activeId = state.songs.some(s => s.id === parsed.activeId)
+        ? parsed.activeId
+        : (state.songs[0]?.id || '');
+    } catch {
+      // Corrupt saved data fallback
+      state.songs = cloneSamples();
+      state.prefs = { ...DEFAULT_PREFS };
+      songState = {};
+      state.activeId = state.songs[0]?.id || '';
+    }
+  }
+
+  function persistNow() {
+    clearTimeout(saveTimer);
+    saveTimer = null;
+    try {
+      const payload = JSON.stringify({
+        songs: state.songs,
+        activeId: state.activeId,
+        prefs: state.prefs,
+        songState
+      });
+      writeStorage(STORAGE_KEY, payload);
+    } catch {
+      storageOk = false;
+    }
+  }
+
+  function scheduleSave() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(persistNow, 220);
+  }
+
+  function getActiveSong() {
+    let song = state.songs.find(s => s.id === state.activeId);
+    if (!song && state.songs.length) {
+      song = state.songs[0];
+      state.activeId = song.id;
+    }
+    return song || null;
+  }
+
+  function getSongAdjust(id) {
+    if (!songState[id]) songState[id] = { transpose: 0, capo: 0 };
+    return songState[id];
+  }
+
+  function extractTitle(source) {
+    const parsed = M.parseSong(source);
+    if (parsed.meta.title) return parsed.meta.title;
+    const firstNonEmpty = String(source || '').split('\n').map(l => l.trim()).find(l => l && !l.startsWith('{'));
+    return firstNonEmpty ? firstNonEmpty.replace(/\[[^\]]+\]/g, '').trim().slice(0, 40) || ui('untitled') : ui('untitled');
+  }
+
+  function ui(key) {
+    return typeof getUiText === 'function' ? getUiText(currentLang, key) : key;
+  }
+
+  function msg(key) {
+    const dict = messages[currentLang] || messages.en;
+    return dict[key] || messages.en[key] || key;
+  }
+
+  // Toast feedback (top-layer popover so it stays visible above <dialog>)
+  function showToast(text) {
+    if (!el.toast) return;
+    el.toast.textContent = text;
+    clearTimeout(toastTimer);
+    if (typeof el.toast.showPopover === 'function') {
+      try {
+        if (!el.toast.matches(':popover-open')) el.toast.showPopover();
+      } catch {
+        el.toast.classList.add('show');
+      }
+    } else {
+      el.toast.classList.add('show');
+    }
+    toastTimer = setTimeout(() => {
+      if (typeof el.toast.hidePopover === 'function') {
+        try {
+          if (el.toast.matches(':popover-open')) el.toast.hidePopover();
+        } catch { /* ignore */ }
+      }
+      el.toast.classList.remove('show');
+    }, 1900);
+  }
+
+  // Language resolution following languages.md priority order
+  function resolveLanguage() {
+    const params = new URLSearchParams(location.search);
+    const paramLang = matchLanguage(params.get('lang'));
+    if (paramLang) return { lang: paramLang, manual: null };
+    const saved = matchLanguage(readStorage(LANG_KEY));
+    if (saved) return { lang: saved, manual: saved };
+    return { lang: detectLanguage(navigator.languages, navigator.language), manual: null };
+  }
+
+  function populateLanguageSelect() {
+    el.language.replaceChildren();
+    const autoOpt = document.createElement('option');
+    autoOpt.value = '';
+    autoOpt.textContent = msg('auto');
+    el.language.append(autoOpt);
+    // Highlight bilingual Beta options first, keep all 18 template languages selectable
+    const priority = ['zh-TW', 'en'];
+    const rest = VALID_LANGS.filter(c => !priority.includes(c));
+    for (const code of [...priority, ...rest]) {
+      const opt = document.createElement('option');
+      opt.value = code;
+      opt.textContent = messages[code].name;
+      el.language.append(opt);
+    }
+  }
+
+  function applyLanguage(lang, selectValue) {
+    currentLang = messages[lang] ? lang : 'en';
+    document.documentElement.lang = currentLang;
+    document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+    if (selectValue !== undefined) el.language.value = selectValue;
+
+    // Template data-text keys (all 18 languages)
+    for (const node of document.querySelectorAll('[data-text]')) {
+      const key = node.dataset.text;
+      if (key === 'browserUpdates' && typeof installedMode !== 'undefined' && installedMode) {
+        node.textContent = msg('updates');
+      } else {
+        node.textContent = msg(key);
+      }
+    }
+    // Bilingual product keys (en + zh-TW, fallback en)
+    for (const node of document.querySelectorAll('[data-ui]')) {
+      node.textContent = ui(node.dataset.ui);
+    }
+    el.appTitle.textContent = ui('appName');
+    document.title = ui('appName');
+    el.language.setAttribute('aria-label', msg('language'));
+    el.help.setAttribute('aria-label', msg('help'));
+    el.close.setAttribute('aria-label', msg('close'));
+    el.optionsClose.setAttribute('aria-label', msg('close'));
+    el.libraryClose.setAttribute('aria-label', msg('close'));
+    el.songSelect.setAttribute('aria-label', ui('songSelectLabel'));
+    el.transposeDown.setAttribute('aria-label', ui('transposeDown'));
+    el.transposeUp.setAttribute('aria-label', ui('transposeUp'));
+    el.transposeReset.setAttribute('aria-label', ui('transposeReset'));
+    el.scrollSlow.setAttribute('aria-label', ui('scrollSpeedDown'));
+    el.scrollFast.setAttribute('aria-label', ui('scrollSpeedUp'));
+    el.editor.setAttribute('placeholder', ui('editorPlaceholder'));
+    el.editor.setAttribute('aria-label', ui('editorTitle'));
+    el.scrollLabel.textContent = ui(isScrolling ? 'scrollStop' : 'scrollStart');
+    if (el.feedback) {
+      el.feedback.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?app=lead-sheet&lang=' + encodeURIComponent(currentLang));
+    }
+    // Rebuild localized auto option & capo labels
+    if (el.language.options[0]) el.language.options[0].textContent = msg('auto');
+    populateCapoSelect();
+    renderSongSelect();
+    renderLibraryList();
+    renderSheet();
+  }
+
+  function populateCapoSelect() {
+    const song = getActiveSong();
+    const curCapo = song ? getSongAdjust(song.id).capo : 0;
+    el.capoSelect.replaceChildren();
+    for (let i = 0; i <= 11; i++) {
+      const opt = document.createElement('option');
+      opt.value = String(i);
+      opt.textContent = i === 0 ? ui('capoOff') : (currentLang === 'zh-TW' ? `第 ${i} ${ui('capoFret')}` : `${ui('capoFret')} ${i}`);
+      el.capoSelect.append(opt);
+    }
+    el.capoSelect.value = String(curCapo);
+  }
+
+  // View Mode
+  function effectiveView() {
+    if (state.prefs.view) return state.prefs.view;
+    return window.matchMedia('(min-width: 900px)').matches ? 'split' : 'sheet';
+  }
+
+  function applyView() {
+    const v = effectiveView();
+    document.body.dataset.view = v;
+    el.modeEdit.setAttribute('aria-pressed', String(v === 'edit'));
+    el.modeSplit.setAttribute('aria-pressed', String(v === 'split'));
+    el.modeSheet.setAttribute('aria-pressed', String(v === 'sheet'));
+  }
+
+  // Undo helpers
+  function pushUndo(snapshot) {
+    undoStack.push(snapshot);
+    if (undoStack.length > 20) undoStack.shift();
+    el.undoBtn.disabled = false;
+  }
+
+  function performUndo() {
+    const last = undoStack.pop();
+    if (!last) {
+      el.undoBtn.disabled = true;
+      return;
+    }
+    if (last.type === 'source') {
+      const song = state.songs.find(s => s.id === last.id);
+      if (song) {
+        song.source = last.source;
+        song.updatedAt = new Date().toISOString();
+        state.activeId = song.id;
+        el.editor.value = song.source;
+      }
+    } else if (last.type === 'delete') {
+      state.songs.splice(last.index, 0, last.song);
+      state.activeId = last.song.id;
+      if (last.adjust) songState[last.song.id] = last.adjust;
+      el.editor.value = last.song.source;
+    }
+    el.undoBtn.disabled = undoStack.length === 0;
+    persistNow();
+    renderAll();
+    showToast(ui('undoDone'));
+  }
+
+  // Render Song Select
+  function renderSongSelect() {
+    el.songSelect.replaceChildren();
+    for (const song of state.songs) {
+      const opt = document.createElement('option');
+      opt.value = song.id;
+      opt.textContent = extractTitle(song.source);
+      el.songSelect.append(opt);
+    }
+    if (state.activeId) el.songSelect.value = state.activeId;
+  }
+
+  // Render Library Dialog list
+  function renderLibraryList() {
+    el.songList.replaceChildren();
+    for (const song of state.songs) {
+      const parsed = M.parseSong(song.source);
+      const adj = getSongAdjust(song.id);
+      const li = document.createElement('li');
+      li.className = 'song-item' + (song.id === state.activeId ? ' active' : '');
+
+      const openBtn = document.createElement('button');
+      openBtn.type = 'button';
+      openBtn.className = 'song-item-open';
+      const title = document.createElement('span');
+      title.className = 'song-item-title';
+      title.textContent = extractTitle(song.source);
+      const meta = document.createElement('span');
+      meta.className = 'song-item-meta';
+      const parts = [];
+      if (parsed.meta.key) parts.push(M.formatPrettyAcc(M.transposeKeyName(parsed.meta.key, adj.transpose, state.prefs.accidental)));
+      if (parsed.meta.tempo) parts.push(parsed.meta.tempo + ' BPM');
+      if (song.isSample) parts.push(ui('sampleBadge'));
+      meta.textContent = parts.join(' · ') || '—';
+      openBtn.append(title, meta);
+      openBtn.addEventListener('click', () => {
+        selectSong(song.id);
+        el.libraryDialog.close();
+      });
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'song-item-del' + (deleteArmedId === song.id ? ' armed' : '');
+      delBtn.textContent = deleteArmedId === song.id ? ui('confirmDelete') : ui('deleteSong');
+      delBtn.disabled = state.songs.length <= 1;
+      delBtn.addEventListener('click', () => handleDeleteSong(song.id));
+
+      li.append(openBtn, delBtn);
+      el.songList.append(li);
+    }
+  }
+
+  function handleDeleteSong(id) {
+    if (state.songs.length <= 1) return;
+    if (deleteArmedId !== id) {
+      deleteArmedId = id;
+      clearTimeout(deleteArmTimer);
+      deleteArmTimer = setTimeout(() => {
+        deleteArmedId = '';
+        renderLibraryList();
+      }, 3000);
+      renderLibraryList();
+      return;
+    }
+    deleteArmedId = '';
+    clearTimeout(deleteArmTimer);
+    const idx = state.songs.findIndex(s => s.id === id);
+    if (idx === -1) return;
+    const [removed] = state.songs.splice(idx, 1);
+    const adj = songState[id] ? { ...songState[id] } : null;
+    pushUndo({ type: 'delete', song: removed, index: idx, adjust: adj });
+    delete songState[id];
+    if (state.activeId === id) {
+      state.activeId = state.songs[Math.max(0, idx - 1)].id;
+      el.editor.value = getActiveSong().source;
+    }
+    persistNow();
+    renderAll();
+    showToast(ui('deletedSong'));
+  }
+
+  function selectSong(id) {
+    const song = state.songs.find(s => s.id === id);
+    if (!song) return;
+    stopScroll();
+    persistNow();
+    state.activeId = song.id;
+    el.editor.value = song.source;
+    persistNow();
+    renderAll();
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+
+  // Render diatonic quick-insert chips for the current song's effective play key
+  function renderChordPalette(baseKey, shift) {
+    el.chordPalette.replaceChildren();
+    const chords = M.getDiatonicPalette(baseKey || 'C', shift, state.prefs.accidental);
+    for (const ch of chords) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'palette-chip';
+      btn.textContent = M.formatPrettyAcc(ch);
+      btn.setAttribute('aria-label', ui('quickInsert') + ' ' + ch);
+      btn.addEventListener('click', () => insertChordAtCursor(ch));
+      el.chordPalette.append(btn);
+    }
+  }
+
+  function insertChordAtCursor(chord) {
+    const song = getActiveSong();
+    if (!song) return;
+    pushUndo({ type: 'source', id: song.id, source: el.editor.value });
+    const start = el.editor.selectionStart ?? el.editor.value.length;
+    const end = el.editor.selectionEnd ?? start;
+    const tag = '[' + chord + ']';
+    const val = el.editor.value;
+    el.editor.value = val.slice(0, start) + tag + val.slice(end);
+    song.source = el.editor.value;
+    song.updatedAt = new Date().toISOString();
+    el.editor.focus({ preventScroll: true });
+    el.editor.setSelectionRange(start + tag.length, start + tag.length);
+    scheduleSave();
+    renderSheet();
+    renderSongSelect();
+  }
+
+  // Render Lead Sheet (100% safe DOM construction via createElement + textContent)
+  function renderSheet() {
+    const song = getActiveSong();
+    if (!song) return;
+    const adj = getSongAdjust(song.id);
+    const parsed = M.parseSong(song.source);
+    const baseKey = parsed.meta.key || 'C';
+    const soundingKey = M.transposeKeyName(baseKey, adj.transpose, state.prefs.accidental);
+    const shift = adj.transpose - adj.capo;
+    const playKey = M.transposeKeyName(baseKey, shift, state.prefs.accidental);
+    const useSharps = M.shouldUseSharps(playKey, state.prefs.accidental);
+
+    // Update transpose readout
+    el.keyDisplay.textContent = M.formatPrettyAcc(soundingKey || 'C');
+    el.shiftDisplay.textContent = adj.transpose === 0 ? ui('resetKey') : (adj.transpose > 0 ? '+' + adj.transpose : String(adj.transpose));
+
+    // Update sheet options UI sync
+    el.capoSelect.value = String(adj.capo);
+    el.accAutoBtn.setAttribute('aria-pressed', String(state.prefs.accidental === 'auto'));
+    el.accSharpBtn.setAttribute('aria-pressed', String(state.prefs.accidental === 'sharp'));
+    el.accFlatBtn.setAttribute('aria-pressed', String(state.prefs.accidental === 'flat'));
+    el.col1Btn.setAttribute('aria-pressed', String(state.prefs.columns === 1));
+    el.col2Btn.setAttribute('aria-pressed', String(state.prefs.columns === 2));
+    el.fontSizeVal.textContent = state.prefs.fontSize + 'px';
+    el.chordsOnlyCheck.checked = state.prefs.chordsOnly;
+    el.nashvilleCheck.checked = state.prefs.nashville;
+    document.documentElement.style.setProperty('--sheet-font', state.prefs.fontSize + 'px');
+
+    renderChordPalette(baseKey, shift);
+
+    // Sheet header
+    el.sheetTitle.textContent = parsed.meta.title || ui('untitled');
+    el.sheetArtist.textContent = parsed.meta.artist || '';
+    el.sheetMeta.replaceChildren();
+
+    const addPill = (text, accent = false) => {
+      const span = document.createElement('span');
+      span.className = 'meta-pill' + (accent ? ' accent' : '');
+      span.textContent = text;
+      el.sheetMeta.append(span);
+    };
+    if (parsed.meta.key || adj.transpose !== 0) {
+      addPill(`${ui('keyPrefix')} ${M.formatPrettyAcc(soundingKey)}`, true);
+    }
+    if (adj.capo > 0) {
+      addPill(`${ui('capoLabel')} ${adj.capo} · ${ui('playPrefix')} ${M.formatPrettyAcc(playKey)}`, true);
+    }
+    if (parsed.meta.tempo) addPill(`${parsed.meta.tempo} BPM`);
+    if (parsed.meta.time) addPill(parsed.meta.time);
+    if (state.prefs.nashville) addPill('1–7');
+
+    // Sheet body
+    el.sheetBody.className = 'sheet-body' +
+      (state.prefs.columns === 2 ? ' cols-2' : '') +
+      (state.prefs.chordsOnly ? ' chords-only' : '');
+    el.sheetBody.replaceChildren();
+
+    if (!parsed.blocks.length) {
+      const empty = document.createElement('div');
+      empty.className = 'empty-sheet';
+      const strong = document.createElement('strong');
+      strong.textContent = ui('emptySheetTitle');
+      const hint = document.createElement('p');
+      hint.textContent = ui('emptySheetHint');
+      empty.append(strong, hint);
+      el.sheetBody.append(empty);
+      return;
+    }
+
+    const fmtChord = raw => M.formatChordLabel(raw, {
+      shift,
+      useSharps,
+      nashville: state.prefs.nashville,
+      keyStr: baseKey,
+      soundingShift: adj.transpose,
+      pretty: true,
+      accidental: state.prefs.accidental
+    });
+
+    for (const block of parsed.blocks) {
+      const section = document.createElement('section');
+      section.className = 'song-section' + (block.kind !== 'default' ? ' ' + block.kind : '');
+      if (block.label) {
+        const label = document.createElement('h2');
+        label.className = 'section-label';
+        label.textContent = block.label;
+        section.append(label);
+      }
+
+      for (const ln of block.lines) {
+        if (ln.type === 'blank') {
+          const gap = document.createElement('div');
+          gap.className = 'blank-gap';
+          section.append(gap);
+          continue;
+        }
+        if (ln.type === 'comment') {
+          const p = document.createElement('p');
+          p.className = 'song-comment';
+          p.textContent = ln.text;
+          section.append(p);
+          continue;
+        }
+        if (ln.type === 'chordbar') {
+          const row = document.createElement('div');
+          row.className = 'chordbar-row';
+          row.dir = 'ltr';
+          for (const tok of ln.tokens) {
+            const span = document.createElement('span');
+            if (tok.isBar) {
+              span.className = 'bar-sep';
+              span.textContent = tok.chord;
+            } else {
+              span.className = 'bar-chord';
+              span.textContent = fmtChord(tok.chord);
+            }
+            row.append(span);
+          }
+          section.append(row);
+          continue;
+        }
+        if (ln.type === 'lyric') {
+          if (state.prefs.chordsOnly) {
+            const chs = ln.segments.filter(s => s.chord).map(s => fmtChord(s.chord));
+            if (chs.length) {
+              const row = document.createElement('div');
+              row.className = 'chord-only-row';
+              row.dir = 'ltr';
+              for (const ch of chs) {
+                const span = document.createElement('span');
+                span.textContent = ch;
+                row.append(span);
+              }
+              section.append(row);
+            }
+            continue;
+          }
+          if (!ln.hasChord) {
+            const row = document.createElement('div');
+            row.className = 'lyric-line no-chord';
+            row.textContent = ln.segments.map(s => s.lyric).join('');
+            section.append(row);
+            continue;
+          }
+          const row = document.createElement('div');
+          row.className = 'lyric-line';
+          for (const seg of ln.segments) {
+            const box = document.createElement('span');
+            box.className = 'seg';
+            const chordSpan = document.createElement('span');
+            chordSpan.className = 'seg-chord' + (seg.chord ? '' : ' empty');
+            chordSpan.dir = 'ltr';
+            chordSpan.textContent = seg.chord ? fmtChord(seg.chord) : '\u00a0';
+            const lyricSpan = document.createElement('span');
+            lyricSpan.className = 'seg-lyric';
+            lyricSpan.textContent = seg.lyric || '\u00a0';
+            box.append(chordSpan, lyricSpan);
+            row.append(box);
+          }
+          section.append(row);
+        }
+      }
+      el.sheetBody.append(section);
+    }
+  }
+
+  function renderAll() {
+    applyView();
+    renderSongSelect();
+    renderLibraryList();
+    renderSheet();
+    el.undoBtn.disabled = undoStack.length === 0;
+  }
+
+  // Auto-scroll engine (smooth delta-time requestAnimationFrame)
+  function updateScrollUI() {
+    el.scrollToggle.setAttribute('aria-pressed', String(isScrolling));
+    el.scrollLabel.textContent = ui(isScrolling ? 'scrollStop' : 'scrollStart');
+    el.scrollDock.hidden = !isScrolling;
+    el.scrollSpeedText.textContent = state.prefs.scrollSpeed.toFixed(1) + '×';
+    el.scrollIcon.replaceChildren();
+    const ns = 'http://www.w3.org/2000/svg';
+    if (isScrolling) {
+      const r1 = document.createElementNS(ns, 'rect');
+      r1.setAttribute('x', '6'); r1.setAttribute('y', '5'); r1.setAttribute('width', '4'); r1.setAttribute('height', '14'); r1.setAttribute('rx', '1');
+      const r2 = document.createElementNS(ns, 'rect');
+      r2.setAttribute('x', '14'); r2.setAttribute('y', '5'); r2.setAttribute('width', '4'); r2.setAttribute('height', '14'); r2.setAttribute('rx', '1');
+      el.scrollIcon.append(r1, r2);
+    } else {
+      const poly = document.createElementNS(ns, 'polygon');
+      poly.setAttribute('points', '6 4 20 12 6 20 6 4');
+      el.scrollIcon.append(poly);
+    }
+  }
+
+  function scrollStep(ts) {
+    if (!isScrolling) return;
+    if (!scrollLastTime) scrollLastTime = ts;
+    const dt = Math.min((ts - scrollLastTime) / 1000, 0.12);
+    scrollLastTime = ts;
+    const pxPerSec = 34 * state.prefs.scrollSpeed;
+    scrollAccum += pxPerSec * dt;
+    if (scrollAccum >= 1) {
+      const delta = Math.floor(scrollAccum);
+      scrollAccum -= delta;
+      window.scrollBy(0, delta);
+      const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      if (window.scrollY >= maxScroll - 2) {
+        stopScroll();
+        showToast(ui('scrollDone'));
+        return;
+      }
+    }
+    scrollRaf = requestAnimationFrame(scrollStep);
+  }
+
+  function startScroll() {
+    if (isScrolling) return;
+    // In edit-only mode on mobile, switch to sheet view automatically so scrolling makes sense
+    if (effectiveView() === 'edit') {
+      state.prefs.view = 'sheet';
+      applyView();
+    }
+    isScrolling = true;
+    scrollLastTime = 0;
+    scrollAccum = 0;
+    updateScrollUI();
+    scrollRaf = requestAnimationFrame(scrollStep);
+  }
+
+  function stopScroll() {
+    isScrolling = false;
+    if (scrollRaf !== null) {
+      cancelAnimationFrame(scrollRaf);
+      scrollRaf = null;
+    }
+    scrollLastTime = 0;
+    scrollAccum = 0;
+    updateScrollUI();
+  }
+
+  // Expose busy guard for site.js manual update reload protection
+  window.isLeadSheetBusy = () => isScrolling || Boolean(document.querySelector('dialog[open]'));
+
+  // File download & clipboard helpers
+  function safeFileStem(name) {
+    const clean = String(name || 'lead-sheet').trim().replace(/[<>:"/\\|?*\x00-\x1f]/g, '-').slice(0, 60);
+    return clean || 'lead-sheet';
+  }
+
+  function downloadFile(filename, content, mime) {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.setAttribute('href', url);
+    a.download = filename;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  async function copyString(text, okMsg) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        showToast(okMsg);
+        return;
+      }
+    } catch { /* fallback below */ }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.append(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      showToast(ok ? okMsg : ui('copyFailed'));
+    } catch {
+      showToast(ui('copyFailed'));
+    }
+  }
+
+  // Event bindings
+  function bindEvents() {
+    el.language.addEventListener('change', () => {
+      const val = el.language.value;
+      if (val) {
+        writeStorage(LANG_KEY, val);
+        applyLanguage(val, val);
+      } else {
+        removeStorage(LANG_KEY);
+        applyLanguage(detectLanguage(navigator.languages, navigator.language), '');
+      }
+    });
+
+    el.help.addEventListener('click', () => el.helpDialog.showModal());
+    el.optionsBtn.addEventListener('click', () => el.optionsDialog.showModal());
+    el.libraryBtn.addEventListener('click', () => {
+      deleteArmedId = '';
+      renderLibraryList();
+      el.libraryDialog.showModal();
+    });
+
+    // Backdrop click closes native dialogs cleanly
+    for (const dlg of [el.helpDialog, el.optionsDialog, el.libraryDialog]) {
+      dlg.addEventListener('click', ev => {
+        if (ev.target === dlg) dlg.close();
+      });
+    }
+
+    el.songSelect.addEventListener('change', () => selectSong(el.songSelect.value));
+
+    el.transposeDown.addEventListener('click', () => {
+      const song = getActiveSong();
+      if (!song) return;
+      const adj = getSongAdjust(song.id);
+      adj.transpose = adj.transpose - 1 < -11 ? 0 : adj.transpose - 1;
+      scheduleSave();
+      renderSheet();
+      renderLibraryList();
+    });
+
+    el.transposeUp.addEventListener('click', () => {
+      const song = getActiveSong();
+      if (!song) return;
+      const adj = getSongAdjust(song.id);
+      adj.transpose = (adj.transpose + 1) > 11 ? 0 : adj.transpose + 1;
+      scheduleSave();
+      renderSheet();
+      renderLibraryList();
+    });
+
+    el.transposeReset.addEventListener('click', () => {
+      const song = getActiveSong();
+      if (!song) return;
+      const adj = getSongAdjust(song.id);
+      adj.transpose = 0;
+      scheduleSave();
+      renderSheet();
+      renderLibraryList();
+    });
+
+    for (const [btn, mode] of [[el.modeEdit, 'edit'], [el.modeSplit, 'split'], [el.modeSheet, 'sheet']]) {
+      btn.addEventListener('click', () => {
+        state.prefs.view = mode;
+        if (mode === 'edit') stopScroll();
+        applyView();
+        scheduleSave();
+      });
+    }
+
+    el.scrollToggle.addEventListener('click', () => (isScrolling ? stopScroll() : startScroll()));
+    el.scrollDockStop.addEventListener('click', stopScroll);
+    el.scrollSlow.addEventListener('click', () => {
+      state.prefs.scrollSpeed = clamp(Math.round((state.prefs.scrollSpeed - 0.25) * 100) / 100, 0.5, 3.0);
+      updateScrollUI();
+      scheduleSave();
+    });
+    el.scrollFast.addEventListener('click', () => {
+      state.prefs.scrollSpeed = clamp(Math.round((state.prefs.scrollSpeed + 0.25) * 100) / 100, 0.5, 3.0);
+      updateScrollUI();
+      scheduleSave();
+    });
+
+    el.printBtn.addEventListener('click', () => {
+      stopScroll();
+      window.print();
+    });
+
+    // Editor live sync
+    el.editor.addEventListener('input', () => {
+      const song = getActiveSong();
+      if (!song) return;
+      song.source = el.editor.value;
+      song.updatedAt = new Date().toISOString();
+      scheduleSave();
+      renderSheet();
+      renderSongSelect();
+    });
+
+    el.alignBtn.addEventListener('click', () => {
+      const song = getActiveSong();
+      if (!song) return;
+      const before = el.editor.value;
+      const after = M.convertTwoLineToChordPro(before);
+      if (after === before) {
+        showToast(ui('alignNone'));
+        return;
+      }
+      pushUndo({ type: 'source', id: song.id, source: before });
+      el.editor.value = after;
+      song.source = after;
+      song.updatedAt = new Date().toISOString();
+      persistNow();
+      renderSheet();
+      renderSongSelect();
+      showToast(ui('alignDone'));
+    });
+
+    el.undoBtn.addEventListener('click', performUndo);
+
+    el.clearBtn.addEventListener('click', () => {
+      const song = getActiveSong();
+      if (!song || !el.editor.value) return;
+      pushUndo({ type: 'source', id: song.id, source: el.editor.value });
+      el.editor.value = '';
+      song.source = '';
+      song.updatedAt = new Date().toISOString();
+      persistNow();
+      renderSheet();
+      renderSongSelect();
+      showToast(ui('clearDone'));
+    });
+
+    // Options Dialog controls
+    el.capoSelect.addEventListener('change', () => {
+      const song = getActiveSong();
+      if (!song) return;
+      const adj = getSongAdjust(song.id);
+      adj.capo = clamp(Number(el.capoSelect.value) || 0, 0, 11);
+      scheduleSave();
+      renderSheet();
+    });
+
+    for (const [btn, pref] of [[el.accAutoBtn, 'auto'], [el.accSharpBtn, 'sharp'], [el.accFlatBtn, 'flat']]) {
+      btn.addEventListener('click', () => {
+        state.prefs.accidental = pref;
+        scheduleSave();
+        renderSheet();
+        renderLibraryList();
+      });
+    }
+
+    el.fontDownBtn.addEventListener('click', () => {
+      state.prefs.fontSize = clamp(state.prefs.fontSize - 1, 12, 28);
+      scheduleSave();
+      renderSheet();
+    });
+    el.fontUpBtn.addEventListener('click', () => {
+      state.prefs.fontSize = clamp(state.prefs.fontSize + 1, 12, 28);
+      scheduleSave();
+      renderSheet();
+    });
+
+    el.col1Btn.addEventListener('click', () => {
+      state.prefs.columns = 1;
+      scheduleSave();
+      renderSheet();
+    });
+    el.col2Btn.addEventListener('click', () => {
+      state.prefs.columns = 2;
+      scheduleSave();
+      renderSheet();
+    });
+
+    el.chordsOnlyCheck.addEventListener('change', () => {
+      state.prefs.chordsOnly = el.chordsOnlyCheck.checked;
+      scheduleSave();
+      renderSheet();
+    });
+    el.nashvilleCheck.addEventListener('change', () => {
+      state.prefs.nashville = el.nashvilleCheck.checked;
+      scheduleSave();
+      renderSheet();
+    });
+
+    // Library actions
+    el.newSongBtn.addEventListener('click', () => {
+      const id = generateId();
+      const song = {
+        id,
+        isSample: false,
+        updatedAt: new Date().toISOString(),
+        source: ui('newSongTemplate')
+      };
+      state.songs.unshift(song);
+      state.activeId = id;
+      el.editor.value = song.source;
+      persistNow();
+      renderAll();
+      el.libraryDialog.close();
+      state.prefs.view = window.matchMedia('(min-width: 900px)').matches ? 'split' : 'edit';
+      applyView();
+      el.editor.focus({ preventScroll: true });
+    });
+
+    el.duplicateSongBtn.addEventListener('click', () => {
+      const cur = getActiveSong();
+      if (!cur) return;
+      const id = generateId();
+      const copy = {
+        id,
+        isSample: false,
+        updatedAt: new Date().toISOString(),
+        source: cur.source
+      };
+      const curAdj = getSongAdjust(cur.id);
+      songState[id] = { ...curAdj };
+      state.songs.unshift(copy);
+      state.activeId = id;
+      el.editor.value = copy.source;
+      persistNow();
+      renderAll();
+    });
+
+    // Backup & Export
+    el.copyTextBtn.addEventListener('click', () => {
+      const song = getActiveSong();
+      if (!song) return;
+      const adj = getSongAdjust(song.id);
+      const text = M.exportPlainText(song.source, {
+        transpose: adj.transpose,
+        capo: adj.capo,
+        accidental: state.prefs.accidental,
+        nashville: state.prefs.nashville,
+        chordsOnly: state.prefs.chordsOnly
+      });
+      copyString(text, ui('copiedText'));
+    });
+
+    el.exportChoBtn.addEventListener('click', () => {
+      const song = getActiveSong();
+      if (!song) return;
+      const adj = getSongAdjust(song.id);
+      const cho = M.exportTransposedChordPro(song.source, {
+        transpose: adj.transpose,
+        capo: adj.capo,
+        accidental: state.prefs.accidental
+      });
+      downloadFile(safeFileStem(extractTitle(song.source)) + '.cho', cho, 'text/plain;charset=utf-8');
+      showToast(ui('choSaved'));
+    });
+
+    el.importChoBtn.addEventListener('click', () => el.importChoInput.click());
+    el.importChoInput.addEventListener('change', async () => {
+      const file = el.importChoInput.files?.[0];
+      el.importChoInput.value = '';
+      if (!file) return;
+      try {
+        const text = await file.text();
+        if (!text.trim()) throw Error('Empty file');
+        const id = generateId();
+        state.songs.unshift({
+          id,
+          isSample: false,
+          updatedAt: new Date().toISOString(),
+          source: text.replaceAll('\r\n', '\n')
+        });
+        state.activeId = id;
+        el.editor.value = text.replaceAll('\r\n', '\n');
+        persistNow();
+        renderAll();
+        showToast(ui('importSuccess'));
+      } catch {
+        showToast(ui('importInvalid'));
+      }
+    });
+
+    el.exportJsonBtn.addEventListener('click', () => {
+      persistNow();
+      const date = new Date().toISOString().slice(0, 10);
+      const payload = JSON.stringify({
+        app: 'lead-sheet',
+        schema: 1,
+        exportedAt: new Date().toISOString(),
+        songs: state.songs,
+        songState,
+        prefs: state.prefs
+      }, null, 2);
+      downloadFile(`lead-sheet-backup-${date}.json`, payload, 'application/json;charset=utf-8');
+      showToast(ui('backupSaved'));
+    });
+
+    el.importJsonBtn.addEventListener('click', () => el.importJsonInput.click());
+    el.importJsonInput.addEventListener('change', async () => {
+      const file = el.importJsonInput.files?.[0];
+      el.importJsonInput.value = '';
+      if (!file) return;
+      try {
+        const raw = await file.text();
+        const data = JSON.parse(raw);
+        if (!data || !Array.isArray(data.songs)) throw Error('Invalid backup');
+        const imported = data.songs.filter(s => s && typeof s.source === 'string' && s.source.trim().length > 0);
+        if (!imported.length) throw Error('No valid songs');
+        const existingIds = new Set(state.songs.map(s => s.id));
+        for (const s of imported) {
+          const newId = (!s.id || existingIds.has(s.id)) ? generateId() : String(s.id);
+          existingIds.add(newId);
+          state.songs.unshift({
+            id: newId,
+            isSample: Boolean(s.isSample),
+            updatedAt: typeof s.updatedAt === 'string' ? s.updatedAt : new Date().toISOString(),
+            source: s.source
+          });
+          if (data.songState && typeof s.id === 'string' && data.songState[s.id]) {
+            const v = data.songState[s.id];
+            songState[newId] = {
+              transpose: Number.isInteger(v.transpose) ? clamp(v.transpose, -11, 11) : 0,
+              capo: Number.isInteger(v.capo) ? clamp(v.capo, 0, 11) : 0
+            };
+          }
+        }
+        state.activeId = state.songs[0].id;
+        el.editor.value = state.songs[0].source;
+        persistNow();
+        renderAll();
+        showToast(ui('importSuccess'));
+      } catch {
+        showToast(ui('importInvalid'));
+      }
+    });
+
+    // Share clean tool URL (R053: inside Help top, zero user content)
+    el.shareBtn.addEventListener('click', async () => {
+      const shareUrl = location.protocol === 'file:'
+        ? 'https://peterkuo.github.io/lead-sheet/'
+        : location.origin + location.pathname;
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: ui('appName'), url: shareUrl });
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+      copyString(shareUrl, ui('shareDone'));
+    });
+
+    // Keyboard shortcuts: Space toggles auto-scroll when not editing text
+    document.addEventListener('keydown', ev => {
+      if (ev.code !== 'Space' || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      const tag = document.activeElement?.tagName;
+      if (tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT' || tag === 'BUTTON') return;
+      if (document.querySelector('dialog[open]')) return;
+      ev.preventDefault();
+      if (isScrolling) stopScroll();
+      else startScroll();
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        stopScroll();
+        if (saveTimer !== null) persistNow();
+      }
+    });
+
+    window.addEventListener('pagehide', () => {
+      if (saveTimer !== null) persistNow();
+    });
+    window.addEventListener('resize', () => {
+      if (!state.prefs.view) applyView();
+    });
+  }
+
+  // Boot
+  el.version.textContent = typeof RELEASE === 'string' ? RELEASE : 'v001';
+  loadState();
+  populateLanguageSelect();
+  const { lang, manual } = resolveLanguage();
+  const active = getActiveSong();
+  if (active) el.editor.value = active.source;
+  applyLanguage(lang, manual ?? '');
+  updateScrollUI();
+  bindEvents();
+  renderAll();
+  if (!storageOk) showToast(ui('storageWarning'));
+})();
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'lead-sheet-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>
